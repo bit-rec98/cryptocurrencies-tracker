@@ -1,12 +1,15 @@
 import NodeCache from "node-cache";
-import { ICryptocurrencyRepository } from "@/interfaces/icryptocurrency-repository";
-import { IHttpClient } from "@/interfaces/ihttpclient";
+import { ICryptocurrencyRepository } from "../interfaces/icryptocurrency-repository";
+import { IHttpClient } from "../interfaces/ihttpclient";
 import {
   Cryptocurrency,
   CryptocurrencyDetails,
   PriceHistory,
-} from "@/models/cryptocurrency";
-import { logger } from "@/utils/logger";
+  SearchResult,
+  TrendingResponse,
+  CoinGeckoCoinResponse,
+} from "../models/cryptocurrency";
+import { logger } from "../utils/logger";
 
 const cache = new NodeCache({ useClones: false });
 
@@ -51,7 +54,7 @@ export class CryptocurrencyRepository implements ICryptocurrencyRepository {
     }
     logger.debug("Cache miss — fetching from API", { key });
     const url = `/coins/${id}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`;
-    const raw = await this.httpClient.get<any>(url);
+    const raw = await this.httpClient.get<CoinGeckoCoinResponse>(url);
     const md = raw.market_data ?? {};
     const cur = currency.toLowerCase();
 
@@ -108,30 +111,30 @@ export class CryptocurrencyRepository implements ICryptocurrencyRepository {
     return result;
   }
 
-  async searchCryptocurrencies(query: string): Promise<any[]> {
+  async searchCryptocurrencies(query: string): Promise<SearchResult[]> {
     const key = `search:${query.toLowerCase()}`;
-    const cached = cache.get<any[]>(key);
+    const cached = cache.get<SearchResult[]>(key);
     if (cached) {
       logger.debug("Cache hit", { key });
       return cached;
     }
     logger.debug("Cache miss — fetching from API", { key });
     const url = `/search?query=${encodeURIComponent(query)}`;
-    const response = await this.httpClient.get<{ coins: any[] }>(url);
+    const response = await this.httpClient.get<{ coins: SearchResult[] }>(url);
     cache.set(key, response.coins, TTL.search);
     return response.coins;
   }
 
-  async getTrendingCryptocurrencies(): Promise<any> {
+  async getTrendingCryptocurrencies(): Promise<TrendingResponse> {
     const key = "trending";
-    const cached = cache.get(key);
+    const cached = cache.get<TrendingResponse>(key);
     if (cached) {
       logger.debug("Cache hit", { key });
       return cached;
     }
     logger.debug("Cache miss — fetching from API", { key });
     const url = "/search/trending";
-    const result = await this.httpClient.get(url);
+    const result = await this.httpClient.get<TrendingResponse>(url);
     cache.set(key, result, TTL.trending);
     return result;
   }

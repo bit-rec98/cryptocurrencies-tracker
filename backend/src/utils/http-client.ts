@@ -1,60 +1,42 @@
-import { IHttpClient } from '@/interfaces/ihttpclient';
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
+import { IHttpClient } from '../interfaces/ihttpclient';
+import { logger } from './logger';
+
+const DEFAULT_TIMEOUT_MS = 10_000;
 
 export class HttpClient implements IHttpClient {
-  private client: AxiosInstance;
+  private readonly client: AxiosInstance;
 
   constructor(baseURL: string, defaultConfig?: AxiosRequestConfig) {
     this.client = axios.create({
       baseURL,
-      timeout: 10000,
+      timeout: DEFAULT_TIMEOUT_MS,
       ...defaultConfig,
     });
 
-    this.setupInterceptors();
-  }
-
-  private setupInterceptors(): void {
-    this.client.interceptors.request.use(
-      (config) => {
-        console.log(`Making ${config.method?.toUpperCase()} request to: ${config.url}`);
-        return config;
-      },
-      (error) => {
-        console.error('Request error:', error);
-        return Promise.reject(error);
-      }
-    );
-
     this.client.interceptors.response.use(
-      (response: AxiosResponse) => {
-        console.log(`Response received from: ${response.config.url}`);
+      (response) => {
+        logger.debug('Upstream response', {
+          url: response.config.url,
+          status: response.status,
+        });
         return response;
       },
-      (error) => {
-        console.error('Response error:', error.response?.status, error.response?.statusText);
+      (error: unknown) => {
+        if (axios.isAxiosError(error)) {
+          logger.warn('Upstream request failed', {
+            url: error.config?.url,
+            status: error.response?.status,
+            code: error.code,
+          });
+        }
         return Promise.reject(error);
-      }
+      },
     );
   }
 
-  async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-    const response = await this.client.get<T>(url, config);
-    return response.data;
-  }
-
-  async post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
-    const response = await this.client.post<T>(url, data, config);
-    return response.data;
-  }
-
-  async put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
-    const response = await this.client.put<T>(url, data, config);
-    return response.data;
-  }
-
-  async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-    const response = await this.client.delete<T>(url, config);
+  async get<T>(url: string): Promise<T> {
+    const response = await this.client.get<T>(url);
     return response.data;
   }
 }

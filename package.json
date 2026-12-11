@@ -1,0 +1,12 @@
+{
+  "name": "crypto-tracker",
+  "private": true,
+  "description": "Workspace scripts for the backend, frontend and MCP server packages. Each package has its own dependencies and lockfile.",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "install:all": "npm ci --prefix backend && npm ci --prefix frontend && npm ci --prefix mcp-server",
+    "check": "npm run check --prefix backend && npm run check --prefix mcp-server && npm run check --prefix frontend"
+  }
+}

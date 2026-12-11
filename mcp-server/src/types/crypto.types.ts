@@ -68,3 +68,27 @@ export type PaginatedResponse<T> = ApiResponse<T> & {
     total: number;
   };
 };
+// Search and trending results are passed through from the backend without runtime validation.
+export type SearchResult = {
+  id: string;
+  name: string;
+  symbol: string;
+  thumb: string;
+  large: string;
+  market_cap_rank: number | null;
+};
+
+export type TrendingResponse = {
+  coins: {
+    item: {
+      id: string;
+      name: string;
+      symbol: string;
+      thumb: string;
+      large: string;
+      market_cap_rank: number | null;
+      price_btc: number;
+      score: number;
+    };
+  }[];
+};

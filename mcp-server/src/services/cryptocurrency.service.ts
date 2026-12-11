@@ -3,6 +3,8 @@ import {
   Cryptocurrency,
   CryptocurrencyDetails,
   PriceHistory,
+  SearchResult,
+  TrendingResponse,
   ApiResponse,
   PaginatedResponse,
   CryptocurrencySchema,
@@ -38,7 +40,7 @@ export class CryptocurrencyService {
     
     // Validate each cryptocurrency in the data array
     if (Array.isArray(validatedResponse.data)) {
-      validatedResponse.data.forEach((crypto: any) => CryptocurrencySchema.parse(crypto));
+      validatedResponse.data.forEach((crypto) => CryptocurrencySchema.parse(crypto));
     }
 
     return response;
@@ -79,12 +81,12 @@ export class CryptocurrencyService {
     return response;
   }
 
-  async searchCryptocurrencies(args: SearchCryptosArgs): Promise<ApiResponse<any[]>> {
+  async searchCryptocurrencies(args: SearchCryptosArgs): Promise<ApiResponse<SearchResult[]>> {
     const { query } = args;
     
     const params = new URLSearchParams({ q: query });
 
-    const response = await this.httpClient.get<ApiResponse<any[]>>(
+    const response = await this.httpClient.get<ApiResponse<SearchResult[]>>(
       `/cryptocurrencies/search?${params}`
     );
 
@@ -94,8 +96,8 @@ export class CryptocurrencyService {
     return response;
   }
 
-  async getTrendingCryptocurrencies(): Promise<ApiResponse<any>> {
-    const response = await this.httpClient.get<ApiResponse<any>>('/cryptocurrencies/trending');
+  async getTrendingCryptocurrencies(): Promise<ApiResponse<TrendingResponse>> {
+    const response = await this.httpClient.get<ApiResponse<TrendingResponse>>('/cryptocurrencies/trending');
 
     // Validate response structure
     ApiResponseSchema.parse(response);

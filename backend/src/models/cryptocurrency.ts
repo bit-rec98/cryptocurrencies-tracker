@@ -72,3 +72,68 @@ export interface PaginatedResponse<T> extends ApiResponse<T> {
     total: number;
   };
 }
+
+export interface SearchResult {
+  id: string;
+  name: string;
+  symbol: string;
+  thumb: string;
+  large: string;
+  market_cap_rank: number | null;
+}
+
+export interface TrendingCoin {
+  item: {
+    id: string;
+    name: string;
+    symbol: string;
+    thumb: string;
+    large: string;
+    market_cap_rank: number | null;
+    price_btc: number;
+    score: number;
+    data?: {
+      price: number;
+      price_change_percentage_24h?: Record<string, number>;
+    };
+  };
+}
+
+export interface TrendingResponse {
+  coins: TrendingCoin[];
+}
+
+type CurrencyMap<T = number> = Partial<Record<string, T>>;
+
+/** Raw shape of CoinGecko's `GET /coins/{id}` response (only the fields this API reads). */
+export interface CoinGeckoCoinResponse {
+  id: string;
+  symbol: string;
+  name: string;
+  image?: { thumb?: string; small?: string; large?: string };
+  market_cap_rank: number;
+  last_updated: string;
+  description?: CryptocurrencyDetails['description'];
+  links?: CryptocurrencyDetails['links'];
+  market_data?: {
+    current_price?: CurrencyMap;
+    market_cap?: CurrencyMap;
+    fully_diluted_valuation?: CurrencyMap;
+    total_volume?: CurrencyMap;
+    high_24h?: CurrencyMap;
+    low_24h?: CurrencyMap;
+    ath?: CurrencyMap;
+    ath_change_percentage?: CurrencyMap;
+    ath_date?: CurrencyMap<string>;
+    atl?: CurrencyMap;
+    atl_change_percentage?: CurrencyMap;
+    atl_date?: CurrencyMap<string>;
+    price_change_24h?: number;
+    price_change_percentage_24h?: number;
+    market_cap_change_24h?: number;
+    market_cap_change_percentage_24h?: number;
+    circulating_supply?: number;
+    total_supply?: number | null;
+    max_supply?: number | null;
+  };
+}

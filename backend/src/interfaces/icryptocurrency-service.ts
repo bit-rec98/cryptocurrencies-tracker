@@ -2,7 +2,9 @@ import {
   Cryptocurrency,
   CryptocurrencyDetails,
   PriceHistory,
-} from "@/models/cryptocurrency";
+  SearchResult,
+  TrendingResponse,
+} from "../models/cryptocurrency";
 
 export interface ICryptocurrencyService {
   getTopCryptocurrencies(
@@ -19,6 +21,6 @@ export interface ICryptocurrencyService {
     days: number,
     currency: string
   ): Promise<PriceHistory>;
-  searchCryptocurrencies(query: string): Promise<any[]>;
-  getTrendingCryptocurrencies(): Promise<any>;
+  searchCryptocurrencies(query: string): Promise<SearchResult[]>;
+  getTrendingCryptocurrencies(): Promise<TrendingResponse>;
 }

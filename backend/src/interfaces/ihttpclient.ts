@@ -1,6 +1,4 @@
+/** Read-only HTTP client used by repositories to call upstream APIs. */
 export interface IHttpClient {
-  get<T>(url: string, config?: any): Promise<T>;
-  post<T>(url: string, data?: any, config?: any): Promise<T>;
-  put<T>(url: string, data?: any, config?: any): Promise<T>;
-  delete<T>(url: string, config?: any): Promise<T>;
+  get<T>(url: string): Promise<T>;
 }

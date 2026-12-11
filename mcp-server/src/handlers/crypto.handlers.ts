@@ -1,4 +1,4 @@
-import { Tool } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
 import { CryptocurrencyService } from '../services/cryptocurrency.service.js';
 import {
   GetTopCryptosArgsSchema,
@@ -6,6 +6,9 @@ import {
   GetCryptoChartArgsSchema,
   SearchCryptosArgsSchema,
 } from '../types/mcp.types.js';
+
+/** Result returned to the MCP client for a successful tool call. */
+export type ToolResult = CallToolResult;
 
 export class CryptoHandlers {
   constructor(private cryptoService: CryptocurrencyService) {}
@@ -108,7 +111,7 @@ export class CryptoHandlers {
   }
 
   // Handle tool calls
-  async handleToolCall(name: string, arguments_: any): Promise<any> {
+  async handleToolCall(name: string, arguments_: unknown): Promise<ToolResult> {
     try {
       switch (name) {
         case 'get_top_cryptocurrencies':
@@ -135,69 +138,69 @@ export class CryptoHandlers {
     }
   }
 
-  private async handleGetTopCryptocurrencies(args: any) {
+  private async handleGetTopCryptocurrencies(args: unknown): Promise<ToolResult> {
     const validatedArgs = GetTopCryptosArgsSchema.parse(args);
     const result = await this.cryptoService.getTopCryptocurrencies(validatedArgs);
     
     return {
       content: [
         {
-          type: 'text',
+          type: 'text' as const,
           text: JSON.stringify(result, null, 2),
         },
       ],
     };
   }
 
-  private async handleGetCryptocurrencyDetails(args: any) {
+  private async handleGetCryptocurrencyDetails(args: unknown): Promise<ToolResult> {
     const validatedArgs = GetCryptoDetailsArgsSchema.parse(args);
     const result = await this.cryptoService.getCryptocurrencyDetails(validatedArgs);
     
     return {
       content: [
         {
-          type: 'text',
+          type: 'text' as const,
           text: JSON.stringify(result, null, 2),
         },
       ],
     };
   }
 
-  private async handleGetCryptocurrencyChart(args: any) {
+  private async handleGetCryptocurrencyChart(args: unknown): Promise<ToolResult> {
     const validatedArgs = GetCryptoChartArgsSchema.parse(args);
     const result = await this.cryptoService.getCryptocurrencyChart(validatedArgs);
     
     return {
       content: [
         {
-          type: 'text',
+          type: 'text' as const,
           text: JSON.stringify(result, null, 2),
         },
       ],
     };
   }
 
-  private async handleSearchCryptocurrencies(args: any) {
+  private async handleSearchCryptocurrencies(args: unknown): Promise<ToolResult> {
     const validatedArgs = SearchCryptosArgsSchema.parse(args);
     const result = await this.cryptoService.searchCryptocurrencies(validatedArgs);
     
     return {
       content: [
         {
-          type: 'text',
+          type: 'text' as const,
           text: JSON.stringify(result, null, 2),
         },
       ],
     };
   }
 
-  private async handleGetTrendingCryptocurrencies() {
+  private async handleGetTrendingCryptocurrencies(): Promise<ToolResult> {
     const result = await this.cryptoService.getTrendingCryptocurrencies();
     
     return {
       content: [
         {
-          type: 'text',
+          type: 'text' as const,
           text: JSON.stringify(result, null, 2),
         },
       ],
