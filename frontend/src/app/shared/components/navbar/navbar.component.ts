@@ -4,6 +4,7 @@ import {
   signal,
   HostListener,
   ElementRef,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, Router } from '@angular/router';
@@ -16,6 +17,7 @@ import { SearchResult } from '../../../core/models/cryptocurrency.model';
     selector: 'app-navbar',
     imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule],
     templateUrl: './navbar.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './navbar.component.scss'
 })
 export class NavbarComponent {

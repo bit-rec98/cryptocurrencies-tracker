@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CryptocurrencyFacade } from '../../core/facades/cryptocurrency.facade';
@@ -21,6 +21,7 @@ import { CHART_DAYS, ChartDays } from '../../core/config/api.config';
         PriceChartComponent,
     ],
     templateUrl: './coin-detail.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './coin-detail.component.scss'
 })
 export class CoinDetailComponent implements OnInit, OnDestroy {

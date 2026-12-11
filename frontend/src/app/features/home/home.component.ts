@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CryptocurrencyFacade } from '../../core/facades/cryptocurrency.facade';
@@ -18,6 +18,7 @@ import { LargeNumberPipe } from '../../shared/pipes/large-number.pipe';
         LargeNumberPipe,
     ],
     templateUrl: './home.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './home.component.scss'
 })
 export class HomeComponent implements OnInit {

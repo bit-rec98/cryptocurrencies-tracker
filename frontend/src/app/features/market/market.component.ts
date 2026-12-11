@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +24,7 @@ type SortDir = 'asc' | 'desc';
         LargeNumberPipe,
     ],
     templateUrl: './market.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './market.component.scss'
 })
 export class MarketComponent implements OnInit {
