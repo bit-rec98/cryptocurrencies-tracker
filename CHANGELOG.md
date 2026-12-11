@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Added
 
+- Backend: hourly market snapshots of the top 100 coins in USD, stored in PostgreSQL as exact decimals with the currency code ([ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)). The capture is idempotent per hour, records failed runs, and deletes snapshots after 90 days.
+- Backend: `GET /api/v1/cryptocurrencies/:id/snapshots?days=` (1–90) returns the stored history; `POST /internal/jobs/market-snapshot`, protected by a bearer token, runs the capture.
+- Backend: versioned SQL migrations with a checksum-checking runner (`npm run migrate`), and integration tests against PostgreSQL 17 in CI.
+- `.github/workflows/market-snapshot.yml` triggers the job hourly once enabled; `compose.yaml` runs PostgreSQL locally; `docs/operations/database.md` covers roles, migrations, the job, and backups.
 - Backend: RFC 9457 problem-details errors with a stable `code` and the request id.
 - Backend: `X-Request-Id` on every response, with the id on every log line; one structured log line per request.
 - Backend: validated configuration that stops startup with a list of every invalid value. New variables: `COINGECKO_TIMEOUT_MS`, `SEARCH_RATE_LIMIT_MAX`, `TRUST_PROXY`, `LOG_LEVEL`, `LOG_FORMAT`, `SHUTDOWN_TIMEOUT_MS`. `CORS_ORIGIN` accepts a comma-separated list.
@@ -25,6 +29,7 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Changed
 
+- Backend: the CoinGecko market model marks the fields that CoinGecko returns as `null` (rank, 24 h change, range) as nullable.
 - **Breaking (API):** errors are `application/problem+json` (`type`, `title`, `status`, `detail`, `instance`, `code`) instead of `{ success: false, message }`. The frontend and the MCP server read `detail`.
 - **Breaking (API):** list pagination is `{ page, limit, count, hasMore }`; `total` is removed because it was only the page size.
 - Backend: search returns at most 25 results, and its query must be 2 to 100 characters long.
