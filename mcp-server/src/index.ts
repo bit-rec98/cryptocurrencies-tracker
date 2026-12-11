@@ -1,124 +1,34 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-  ListPromptsRequestSchema,
-  ListResourcesRequestSchema,
-} from '@modelcontextprotocol/sdk/types.js';
+import { logger } from './utils/logger.js';
 
-import { config } from './config/config.js';
-import { HttpClientService } from './services/http-client.service.js';
-import { CryptocurrencyService } from './services/cryptocurrency.service.js';
-import { CryptoHandlers } from './handlers/crypto.handlers.js';
+// stdout carries the MCP protocol: every log line goes to stderr (see utils/logger.ts).
+const main = async (): Promise<void> => {
+  // Loaded dynamically: the config module validates the environment when it is first
+  // imported, and an invalid value must reach the catch below as a readable message.
+  const { config } = await import('./config/config.js');
+  logger.setLevel(config.logging.level);
+  const { HttpClientService } = await import('./services/http-client.service.js');
+  const { CryptocurrencyService } = await import('./services/cryptocurrency.service.js');
+  const { createServer } = await import('./server.js');
 
-class CryptoTrackerMCPServer {
-  private server: Server;
-  private cryptoHandlers: CryptoHandlers;
+  const server = createServer(config, new CryptocurrencyService(new HttpClientService()));
+  await server.connect(new StdioServerTransport());
+  logger.info(`${config.server.name} v${config.server.version} started; backend API at ${config.backend.apiUrl}`);
 
-  constructor() {
-    // Initialize services
-    const httpClient = new HttpClientService();
-    const cryptoService = new CryptocurrencyService(httpClient);
-    this.cryptoHandlers = new CryptoHandlers(cryptoService);
+  const shutdown = async (signal: string): Promise<void> => {
+    logger.info(`${signal} received, shutting down`);
+    await server.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+};
 
-    // Initialize MCP server
-    this.server = new Server(
-      {
-        name: config.server.name,
-        version: config.server.version,
-        instructions: config.server.instructions
-      },
-      {
-        capabilities: {
-          tools: {},
-          prompts: {},
-          resources: {},
-        },
-      }
-    );
-
-    this.setupHandlers();
+main().catch((error: unknown) => {
+  if (error instanceof Error && error.name === 'ConfigError') {
+    console.error(error.message);
+  } else {
+    console.error('Failed to start the MCP server:', error);
   }
-
-  private setupHandlers(): void {
-    // Handle list tools requests
-    this.server.setRequestHandler(ListToolsRequestSchema, async () => {
-      return {
-        tools: this.cryptoHandlers.getTools(),
-      };
-    });
-
-    // Handle list prompts requests (empty for now)
-    this.server.setRequestHandler(ListPromptsRequestSchema, async () => {
-      return {
-        prompts: [],
-      };
-    });
-
-    // Handle list resources requests (empty for now)
-    this.server.setRequestHandler(ListResourcesRequestSchema, async () => {
-      return {
-        resources: [],
-      };
-    });
-
-    // Handle tool call requests
-    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { name, arguments: args } = request.params;
-      
-      try {
-        const result = await this.cryptoHandlers.handleToolCall(name, args);
-        return result;
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        console.error(`Tool call error for ${name}:`, error);
-        
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Error executing ${name}: ${errorMessage}`,
-            },
-          ],
-          isError: true,
-        };
-      }
-    });
-  }
-
-  async start(): Promise<void> {
-    const transport = new StdioServerTransport();
-    await this.server.connect(transport);
-    
-    console.error(`${config.server.name} v${config.server.version} started`);
-    console.error(`Connected to backend API at: ${config.backend.apiUrl}`);
-  }
-}
-
-// Start the server
-async function main() {
-  try {
-    const server = new CryptoTrackerMCPServer();
-    await server.start();
-  } catch (error) {
-    console.error('Failed to start MCP server:', error);
-    process.exit(1);
-  }
-}
-
-// Handle graceful shutdown
-process.on('SIGINT', () => {
-  console.error('Shutting down MCP server...');
-  process.exit(0);
-});
-
-process.on('SIGTERM', () => {
-  console.error('Shutting down MCP server...');
-  process.exit(0);
-});
-
-main().catch((error) => {
-  console.error('Unhandled error:', error);
   process.exit(1);
 });

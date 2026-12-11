@@ -60,13 +60,13 @@ None.
 
 | Requirement (reference) | Tier default | What the project does instead | Justification | Owner | Review date |
 |---|---|---|---|---|---|
-| Dependency audit fails CI on high/critical (development-process §9) | M | The `npm audit` step in the `mcp-server` CI job is non-blocking (`continue-on-error`). The `backend` and `frontend` audits block. | The remaining findings are only fixed by the MCP SDK 1.x and Zod 4 upgrades, which are scheduled as the next piece of work. Exposure is low: the MCP server runs locally over stdio. | Owner | 2027-01-31 |
 | Separate pre-production environment (project-profiles §6.4) | S | Production only. | Portfolio project on free-tier hosting. Every change still passes CI before deploy. | Owner | 2027-06-30 |
 
 ## 5. Review Log
 
 | Date | Trigger | Result |
 |---|---|---|
+| 2026-12-11 | MCP SDK 1.x and Zod 4 upgrade | Closed the dependency-audit deviation: every package's audit now blocks CI. No change to tier or flags. |
 | 2026-12-11 | Angular 22 upgrade, with frontend lint and unit tests in CI | Closed the frontend CI deviation; the frontend audit now blocks. No change to tier or flags. |
 | 2026-12-11 | Branch protection configured (rulesets and pre-push hook); default branch set to `development` | No change to tier or flags. |
 | 2026-12-11 | Initial profile, written during the standards audit | T2. Flags: `ui-frontend`, `money`, `outbound-integrations`; planned: `database`, `background-jobs`, `deployed`. |

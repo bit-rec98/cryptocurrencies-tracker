@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows Keep
 - A versioned pre-push hook (`.githooks/pre-push`) that blocks direct pushes to `main` and `development`.
 - Frontend: unit tests (Vitest) for the facade, repository, error interceptor, and pipes; angular-eslint with the template accessibility rules. CI runs both.
 - `.gitattributes`, so text files are stored with LF line endings.
+- MCP server: tools carry titles and read-only annotations; the server sends its instructions to the client; the configuration is validated at startup.
+- MCP server: tests that drive the server through a real MCP client over an in-memory transport.
 
 ### Changed
 
@@ -34,6 +36,8 @@ All notable changes to this project are documented here. The format follows Keep
 - The MCP server compiles with `NodeNext` module resolution and tests with Vitest.
 - The frontend component-style budget is raised to 6 kB (warning) and 10 kB (error).
 - Frontend: Angular 18 → 22, built with `@angular/build` (esbuild) instead of `@angular-devkit/build-angular`. Components use Angular's default `OnPush` change detection; Karma and Jasmine are replaced by Vitest.
+- MCP server: `@modelcontextprotocol/sdk` 0.5 → 1.x and Zod 3 → 4. Tools are registered with `McpServer.registerTool`, so the JSON Schema clients see is generated from the Zod schemas that validate the arguments (the hand-written copies had drifted: the coin-id pattern was missing). The `days` argument is advertised as an enum.
+- MCP server: an unexpected backend response is logged in full, and the model gets a short message instead of a schema dump. Errors are logged once instead of twice.
 
 ### Removed
 
@@ -50,6 +54,8 @@ All notable changes to this project are documented here. The format follows Keep
 - Backend: behind a hosting proxy, every client shared one rate-limit bucket (`trust proxy` was not set).
 - Frontend: the market pagination controls never appeared, because `total` equalled the page size.
 - Frontend: after one failed search, the navbar search stopped sending requests until the page was reloaded.
+- MCP server: `get_top_cryptocurrencies` failed on any page with an unranked coin or a coin without 24 h change data, because those fields are `null`.
+- MCP server: the server instructions were set on the server info, where clients ignore them.
 
 - `npm run build` in the backend failed on an invalid `ignoreDeprecations` value.
 - The compiled backend crashed on start (`Cannot find module '@/utils/logger'`).
@@ -62,5 +68,7 @@ All notable changes to this project are documented here. The format follows Keep
 - Unknown query parameters are rejected, the API accepts only `GET`, and request bodies are no longer parsed.
 - Frontend: the coin id from the URL is URL-encoded before it is put in the API path.
 - Frontend: the Angular upgrade removes the high-severity advisories in the frontend's production dependencies; its CI audit now blocks.
+- MCP server: the SDK and Zod upgrades remove the high-severity advisories in its production dependencies; its CI audit now blocks, so every package's audit blocks.
+- MCP server: tool arguments are validated as strict objects (unknown keys are rejected), with whole-number `page` and `limit`.
 
 - Applied the non-breaking `npm audit fix` updates in all three packages. The backend's production dependencies have no known vulnerabilities.

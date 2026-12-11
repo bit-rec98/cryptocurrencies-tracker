@@ -7,11 +7,11 @@ import {
 } from '../src/types/mcp.types.js';
 
 describe('tool argument schemas', () => {
-  it('accepts an empty argument object for get_top_cryptocurrencies', () => {
-    expect(GetTopCryptosArgsSchema.safeParse({}).success).toBe(true);
+  it('fills the defaults for get_top_cryptocurrencies', () => {
+    expect(GetTopCryptosArgsSchema.parse({})).toEqual({ page: 1, limit: 50, currency: 'usd' });
   });
 
-  it.each([{ page: 0 }, { limit: 0 }, { limit: 251 }, { currency: 'xyz' }])(
+  it.each([{ page: 0 }, { page: 1.5 }, { limit: 0 }, { limit: 251 }, { currency: 'xyz' }, { extra: true }])(
     'rejects invalid top-list arguments %o',
     (args) => {
       expect(GetTopCryptosArgsSchema.safeParse(args).success).toBe(false);
@@ -39,6 +39,7 @@ describe('tool argument schemas', () => {
 
   it('requires a search query of at least two characters', () => {
     expect(SearchCryptosArgsSchema.safeParse({ query: 'b' }).success).toBe(false);
-    expect(SearchCryptosArgsSchema.safeParse({ query: 'bt' }).success).toBe(true);
+    expect(SearchCryptosArgsSchema.safeParse({ query: ' b ' }).success).toBe(false);
+    expect(SearchCryptosArgsSchema.parse({ query: ' bt ' })).toEqual({ query: 'bt' });
   });
 });

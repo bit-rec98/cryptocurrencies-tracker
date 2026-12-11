@@ -1,107 +1,80 @@
+import { z } from 'zod';
 import { HttpClientService } from './http-client.service.js';
+import { logger } from '../utils/logger.js';
 import {
+  ApiResponse,
   Cryptocurrency,
   CryptocurrencyDetails,
-  PriceHistory,
-  SearchResult,
-  TrendingResponse,
-  ApiResponse,
-  PaginatedResponse,
-  CryptocurrencySchema,
   CryptocurrencyDetailsSchema,
+  CryptocurrencySchema,
+  PaginatedResponse,
+  PriceHistory,
   PriceHistorySchema,
-  ApiResponseSchema,
+  SearchResult,
+  SearchResultsSchema,
+  TrendingResponse,
+  TrendingResponseSchema,
+  apiResponse,
+  paginatedResponse,
 } from '../types/crypto.types.js';
-import {
-  GetTopCryptosArgs,
-  GetCryptoDetailsArgs,
-  GetCryptoChartArgs,
-  SearchCryptosArgs,
-} from '../types/mcp.types.js';
+import { GetCryptoChartArgs, GetCryptoDetailsArgs, GetTopCryptosArgs, SearchCryptosArgs } from '../types/mcp.types.js';
+
+const TopListResponse = paginatedResponse(z.array(CryptocurrencySchema));
+const DetailsResponse = apiResponse(CryptocurrencyDetailsSchema);
+const ChartResponse = apiResponse(PriceHistorySchema);
+const SearchResponse = apiResponse(SearchResultsSchema);
+const TrendingResponseEnvelope = apiResponse(TrendingResponseSchema);
+
+/**
+ * Checks a backend response against its schema. A mismatch means the backend changed: the
+ * details go to the log, and the model gets a short message instead of a schema dump.
+ */
+const checkResponse = (schema: z.ZodType, response: unknown, endpoint: string): void => {
+  const result = schema.safeParse(response);
+  if (!result.success) {
+    logger.warn(`Unexpected response shape from ${endpoint}`, z.prettifyError(result.error));
+    throw new Error('The backend API returned data in an unexpected format.');
+  }
+};
 
 export class CryptocurrencyService {
-  constructor(private httpClient: HttpClientService) {}
+  constructor(private readonly httpClient: HttpClientService) {}
 
-  async getTopCryptocurrencies(args: GetTopCryptosArgs): Promise<PaginatedResponse<Cryptocurrency[]>> {
-    const { page = 1, limit = 50, currency = 'usd' } = args;
-    
-    const params = new URLSearchParams({
-      page: page.toString(),
-      limit: limit.toString(),
-      currency,
-    });
-
-    const response = await this.httpClient.get<PaginatedResponse<Cryptocurrency[]>>(
-      `/cryptocurrencies?${params}`
-    );
-
-    // Validate response structure
-    const validatedResponse = ApiResponseSchema.parse(response);
-    
-    // Validate each cryptocurrency in the data array
-    if (Array.isArray(validatedResponse.data)) {
-      validatedResponse.data.forEach((crypto) => CryptocurrencySchema.parse(crypto));
-    }
-
+  async getTopCryptocurrencies({ page, limit, currency }: GetTopCryptosArgs): Promise<PaginatedResponse<Cryptocurrency[]>> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit), currency });
+    const response = await this.httpClient.get<PaginatedResponse<Cryptocurrency[]>>(`/cryptocurrencies?${params}`);
+    checkResponse(TopListResponse, response, 'GET /cryptocurrencies');
     return response;
   }
 
-  async getCryptocurrencyDetails(args: GetCryptoDetailsArgs): Promise<ApiResponse<CryptocurrencyDetails>> {
-    const { id, currency = 'usd' } = args;
-    
+  async getCryptocurrencyDetails({ id, currency }: GetCryptoDetailsArgs): Promise<ApiResponse<CryptocurrencyDetails>> {
     const params = new URLSearchParams({ currency });
-
     const response = await this.httpClient.get<ApiResponse<CryptocurrencyDetails>>(
-      `/cryptocurrencies/${encodeURIComponent(id)}?${params}`
+      `/cryptocurrencies/${encodeURIComponent(id)}?${params}`,
     );
-
-    // Validate response
-    const validatedResponse = ApiResponseSchema.parse(response);
-    CryptocurrencyDetailsSchema.parse(validatedResponse.data);
-
+    checkResponse(DetailsResponse, response, 'GET /cryptocurrencies/:id');
     return response;
   }
 
-  async getCryptocurrencyChart(args: GetCryptoChartArgs): Promise<ApiResponse<PriceHistory>> {
-    const { id, days = 7, currency = 'usd' } = args;
-    
-    const params = new URLSearchParams({
-      days: days.toString(),
-      currency,
-    });
-
+  async getCryptocurrencyChart({ id, days, currency }: GetCryptoChartArgs): Promise<ApiResponse<PriceHistory>> {
+    const params = new URLSearchParams({ days: String(days), currency });
     const response = await this.httpClient.get<ApiResponse<PriceHistory>>(
-      `/cryptocurrencies/${encodeURIComponent(id)}/chart?${params}`
+      `/cryptocurrencies/${encodeURIComponent(id)}/chart?${params}`,
     );
-
-    // Validate response
-    const validatedResponse = ApiResponseSchema.parse(response);
-    PriceHistorySchema.parse(validatedResponse.data);
-
+    checkResponse(ChartResponse, response, 'GET /cryptocurrencies/:id/chart');
     return response;
   }
 
-  async searchCryptocurrencies(args: SearchCryptosArgs): Promise<ApiResponse<SearchResult[]>> {
-    const { query } = args;
-    
+  async searchCryptocurrencies({ query }: SearchCryptosArgs): Promise<ApiResponse<SearchResult[]>> {
     const params = new URLSearchParams({ q: query });
-
-    const response = await this.httpClient.get<ApiResponse<SearchResult[]>>(
-      `/cryptocurrencies/search?${params}`
-    );
-
-    // Validate response structure
-    ApiResponseSchema.parse(response);
-
+    const response = await this.httpClient.get<ApiResponse<SearchResult[]>>(`/cryptocurrencies/search?${params}`);
+    checkResponse(SearchResponse, response, 'GET /cryptocurrencies/search');
     return response;
   }
 
   async getTrendingCryptocurrencies(): Promise<ApiResponse<TrendingResponse>> {
     const response = await this.httpClient.get<ApiResponse<TrendingResponse>>('/cryptocurrencies/trending');
-
-    // Validate response structure
-    ApiResponseSchema.parse(response);
-
+    checkResponse(TrendingResponseEnvelope, response, 'GET /cryptocurrencies/trending');
     return response;
   }
 }

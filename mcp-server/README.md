@@ -27,7 +27,10 @@ cp .env.example .env   # set BACKEND_API_URL if the API is not on localhost:3000
 | `BACKEND_API_URL` | `http://localhost:3000/api/v1` | Base URL of the backend API |
 | `BACKEND_API_TIMEOUT` | `10000` | Request timeout in milliseconds |
 | `MCP_SERVER_NAME` / `MCP_SERVER_VERSION` | `crypto-tracker-mcp` / `1.0.0` | Identity reported to the client |
-| `LOG_LEVEL` | `info` | `error`, `warn`, `info`, or `debug` |
+| `MCP_SERVER_INSTRUCTIONS` | A short description of the tools | Instructions sent to the client when it connects |
+| `LOG_LEVEL` | `info` | `error`, `warn`, `info`, or `debug`. Logs go to stderr; stdout carries the protocol. |
+
+The configuration is validated at startup (`src/config/config.ts`): an invalid value stops the server with a list of every problem.
 
 ## Connecting a client
 
@@ -52,3 +55,14 @@ Add the server to the client's MCP configuration, for example in Claude Desktop'
 | Run from source | `npm run dev` |
 | Lint / type check / tests | `npm run lint` / `npm run typecheck` / `npm test` |
 | Everything CI runs | `npm run check` |
+
+## Layout
+
+| Path | Responsibility |
+|---|---|
+| `src/index.ts` | Entry point: loads the config, connects the stdio transport, handles shutdown |
+| `src/server.ts` | `createServer()`: builds the `McpServer` without a transport, so tests connect in memory |
+| `src/tools.ts` | Tool registration: input schemas, read-only annotations, handlers |
+| `src/services/` | Backend calls (`HttpClientService`, `CryptocurrencyService`) and error messages for the model |
+| `src/types/` | Zod schemas for tool arguments and backend responses |
+| `test/` | Vitest tests; `tools.test.ts` drives the server through a real MCP client |
