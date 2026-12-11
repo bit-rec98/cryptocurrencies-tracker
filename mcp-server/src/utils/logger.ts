@@ -1,56 +1,38 @@
-import { config } from '../config/config.js';
+import type { LogLevelName } from '../config/config.js';
 
-export enum LogLevel {
-  ERROR = 0,
-  WARN = 1,
-  INFO = 2,
-  DEBUG = 3,
-}
+const LEVELS: Record<LogLevelName, number> = { error: 0, warn: 1, info: 2, debug: 3 };
 
+/**
+ * Writes to stderr only: stdout carries the MCP protocol, and anything else written there
+ * breaks the client connection. The level is set at startup from the validated config.
+ */
 class Logger {
-  private logLevel: LogLevel;
+  private level: number = LEVELS.info;
 
-  constructor() {
-    this.logLevel = this.getLogLevel(config.logging.level);
+  setLevel(level: LogLevelName): void {
+    this.level = LEVELS[level];
   }
 
-  private getLogLevel(level: string): LogLevel {
-    switch (level.toLowerCase()) {
-      case 'error':
-        return LogLevel.ERROR;
-      case 'warn':
-        return LogLevel.WARN;
-      case 'info':
-        return LogLevel.INFO;
-      case 'debug':
-        return LogLevel.DEBUG;
-      default:
-        return LogLevel.INFO;
-    }
-  }
-
-  private log(level: LogLevel, message: string, ...args: unknown[]): void {
-    if (level <= this.logLevel) {
-      const timestamp = new Date().toISOString();
-      const levelName = LogLevel[level];
-      console.error(`[${timestamp}] [${levelName}] ${message}`, ...args);
+  private log(level: LogLevelName, message: string, ...args: unknown[]): void {
+    if (LEVELS[level] <= this.level) {
+      console.error(`[${new Date().toISOString()}] [${level.toUpperCase()}] ${message}`, ...args);
     }
   }
 
   error(message: string, ...args: unknown[]): void {
-    this.log(LogLevel.ERROR, message, ...args);
+    this.log('error', message, ...args);
   }
 
   warn(message: string, ...args: unknown[]): void {
-    this.log(LogLevel.WARN, message, ...args);
+    this.log('warn', message, ...args);
   }
 
   info(message: string, ...args: unknown[]): void {
-    this.log(LogLevel.INFO, message, ...args);
+    this.log('info', message, ...args);
   }
 
   debug(message: string, ...args: unknown[]): void {
-    this.log(LogLevel.DEBUG, message, ...args);
+    this.log('debug', message, ...args);
   }
 }
 
