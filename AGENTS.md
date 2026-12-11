@@ -5,7 +5,7 @@ Instructions for AI coding agents and an orientation for human contributors. Kee
 ## 1. Project Facts
 
 - **Name and purpose:** Crypto Tracker. It shows cryptocurrency market data from the CoinGecko API through a web UI, an HTTP API, and an MCP server.
-- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` (stdio transport), Zod, Vitest. Planned: PostgreSQL ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
+- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` 1.x (`McpServer`, stdio transport), Zod 4, Vitest. Planned: PostgreSQL ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
 - **Repository layout:** three independent npm packages, each with its own lockfile.
   - `backend/`: REST API (`src/`: routes → controllers → services → repositories → CoinGecko).
   - `frontend/`: Angular SPA (`src/app/core`: facade, repository, config; `src/app/features`: pages).

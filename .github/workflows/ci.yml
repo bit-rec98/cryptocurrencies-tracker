@@ -52,9 +52,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: npm audit (non-blocking until the MCP SDK 1.x upgrade, see docs/project-profile.md §4)
-        run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
+      - run: npm audit --omit=dev --audit-level=high
 
   frontend:
     runs-on: ubuntu-latest

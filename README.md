@@ -31,7 +31,7 @@ A full-stack cryptocurrency market tracker. An Angular web app and an MCP server
 | Runtime | Node.js 24 LTS (`.nvmrc`), TypeScript 5.9 |
 | Backend | Express 5, Joi validation, Axios, node-cache, Winston (structured JSON logs), Helmet, CORS, express-rate-limit |
 | Frontend | Angular 22 (standalone components, signals), RxJS, Chart.js, SCSS; Vitest and angular-eslint |
-| MCP server | `@modelcontextprotocol/sdk` (stdio transport), Zod |
+| MCP server | `@modelcontextprotocol/sdk` 1.x (stdio transport), Zod 4 |
 | Tests | Jest and supertest (backend), Vitest (MCP server) |
 | CI | GitHub Actions: lint, type check, tests, build, `npm audit`, gitleaks |
 
@@ -46,7 +46,7 @@ MCP server ───┘          (validation, rate limit, in-memory cache)
 
 - **Backend:** `routes → controllers → services → repositories → IHttpClient`. Request validation (Joi) runs before the controllers. Controllers handle HTTP only. Services enforce the business rules. Repositories are the only code that calls CoinGecko; they cache its responses, and the HTTP client converts CoinGecko failures into the API's own errors. `createApp()` builds the app, and `server.ts` starts it and handles graceful shutdown.
 - **Frontend:** `component → CryptocurrencyFacade (signals) → CryptocurrencyRepository → HttpClient`. Pages are lazy-loaded standalone components. `errorInterceptor` turns HTTP errors into user-facing messages.
-- **MCP server:** each tool validates its arguments with Zod, calls the backend API, and returns the JSON response as text.
+- **MCP server:** tools are registered on the SDK's `McpServer` with Zod input schemas, which both validate the arguments and generate the JSON Schema clients see. Each tool calls the backend API, checks the response shape, and returns the JSON as text. All tools are marked read-only.
 
 ## Prerequisites
 
