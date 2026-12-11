@@ -1,117 +1,102 @@
-import { ICryptocurrencyRepository } from "../interfaces/icryptocurrency-repository";
-import { ICryptocurrencyService } from "../interfaces/icryptocurrency-service";
+import {
+  CHART_DAYS,
+  MAX_PAGE_LIMIT,
+  SEARCH_MAX_LENGTH,
+  SEARCH_MAX_RESULTS,
+  SEARCH_MIN_LENGTH,
+  SUPPORTED_CURRENCIES,
+  isChartDays,
+  isSupportedCurrency,
+  isValidCoinId,
+} from '../domain/constants';
+import { ValidationError } from '../errors/app-error';
+import { ICryptocurrencyRepository } from '../interfaces/icryptocurrency-repository';
+import { ICryptocurrencyService } from '../interfaces/icryptocurrency-service';
 import {
   Cryptocurrency,
   CryptocurrencyDetails,
   PriceHistory,
   SearchResult,
   TrendingResponse,
-} from "../models/cryptocurrency";
-import { logger } from "../utils/logger";
+} from '../models/cryptocurrency';
+import { logger } from '../utils/logger';
 
+/**
+ * Business rules for market data. Request validation already enforces the same limits at the
+ * HTTP boundary; the service checks them again so that every caller gets the same guarantees.
+ */
 export class CryptocurrencyService implements ICryptocurrencyService {
-  constructor(private cryptocurrencyRepository: ICryptocurrencyRepository) {}
+  constructor(private readonly cryptocurrencyRepository: ICryptocurrencyRepository) {}
 
-  async getTopCryptocurrencies(
-    page: number = 1,
-    limit: number = 50,
-    currency: string = "usd"
-  ): Promise<Cryptocurrency[]> {
-    logger.debug("getTopCryptocurrencies", { page, limit, currency });
+  async getTopCryptocurrencies(page: number, limit: number, currency: string): Promise<Cryptocurrency[]> {
     this.validatePagination(page, limit);
-    this.validateCurrency(currency);
+    const cur = this.validateCurrency(currency);
 
-    const result = await this.cryptocurrencyRepository.getAllCryptocurrencies(page, limit, currency);
-    logger.info(`Fetched ${result.length} cryptocurrencies`, { page, limit, currency });
+    const result = await this.cryptocurrencyRepository.getAllCryptocurrencies(page, limit, cur);
+    logger.debug('Fetched cryptocurrencies', { page, limit, currency: cur, count: result.length });
     return result;
   }
 
-  async getCryptocurrencyDetails(
-    id: string,
-    currency: string = "usd"
-  ): Promise<CryptocurrencyDetails> {
-    logger.debug("getCryptocurrencyDetails", { id, currency });
+  async getCryptocurrencyDetails(id: string, currency: string): Promise<CryptocurrencyDetails> {
     this.validateId(id);
-    this.validateCurrency(currency);
-
-    const result = await this.cryptocurrencyRepository.getCryptocurrencyById(id, currency);
-    logger.info(`Fetched details for cryptocurrency`, { id, currency });
-    return result;
+    const cur = this.validateCurrency(currency);
+    return this.cryptocurrencyRepository.getCryptocurrencyById(id, cur);
   }
 
-  async getCryptocurrencyChart(
-    id: string,
-    days: number = 7,
-    currency: string = "usd"
-  ): Promise<PriceHistory> {
-    logger.debug("getCryptocurrencyChart", { id, days, currency });
+  async getCryptocurrencyChart(id: string, days: number, currency: string): Promise<PriceHistory> {
     this.validateId(id);
     this.validateDays(days);
-    this.validateCurrency(currency);
-
-    const result = await this.cryptocurrencyRepository.getCryptocurrencyPriceHistory(id, days, currency);
-    logger.info(`Fetched price history`, { id, days, currency });
-    return result;
+    const cur = this.validateCurrency(currency);
+    return this.cryptocurrencyRepository.getCryptocurrencyPriceHistory(id, days, cur);
   }
 
+  /** Returns at most SEARCH_MAX_RESULTS matches, in CoinGecko's relevance order. */
   async searchCryptocurrencies(query: string): Promise<SearchResult[]> {
-    logger.debug("searchCryptocurrencies", { query });
-    this.validateSearchQuery(query);
-
-    const result = await this.cryptocurrencyRepository.searchCryptocurrencies(query);
-    logger.info(`Search returned ${result.length} results`, { query });
-    return result;
+    const trimmed = this.validateSearchQuery(query);
+    const results = await this.cryptocurrencyRepository.searchCryptocurrencies(trimmed);
+    return results.slice(0, SEARCH_MAX_RESULTS);
   }
 
   async getTrendingCryptocurrencies(): Promise<TrendingResponse> {
-    logger.debug("getTrendingCryptocurrencies");
-    const result = await this.cryptocurrencyRepository.getTrendingCryptocurrencies();
-    logger.info("Fetched trending cryptocurrencies");
-    return result;
+    return this.cryptocurrencyRepository.getTrendingCryptocurrencies();
   }
 
   private validatePagination(page: number, limit: number): void {
-    if (page < 1) throw new Error("Page must be greater than 0");
-    if (limit < 1 || limit > 250)
-      throw new Error("Limit must be between 1 and 250");
-  }
-
-  private validateCurrency(currency: string): void {
-    const supportedCurrencies = [
-      "usd",
-      "eur",
-      "btc",
-      "eth",
-      "gbp",
-      "jpy",
-      "cad",
-      "aud",
-    ];
-    if (!supportedCurrencies.includes(currency.toLowerCase())) {
-      throw new Error(`Unsupported currency: ${currency}`);
+    if (!Number.isInteger(page) || page < 1) throw new ValidationError('Page must be an integer greater than 0.');
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_LIMIT) {
+      throw new ValidationError(`Limit must be an integer between 1 and ${MAX_PAGE_LIMIT}.`);
     }
   }
 
+  private validateCurrency(currency: string): string {
+    const cur = currency.toLowerCase();
+    if (!isSupportedCurrency(cur)) {
+      throw new ValidationError(
+        `Unsupported currency: ${currency}. Supported currencies: ${SUPPORTED_CURRENCIES.join(', ')}.`,
+      );
+    }
+    return cur;
+  }
+
   private validateId(id: string): void {
-    if (!id || id.trim().length === 0) {
-      throw new Error("Cryptocurrency ID is required");
+    if (!isValidCoinId(id)) {
+      throw new ValidationError('Cryptocurrency ID must be a CoinGecko coin id such as "bitcoin".');
     }
   }
 
   private validateDays(days: number): void {
-    const allowedDays = [1, 7, 14, 30, 90, 180, 365];
-    if (!allowedDays.includes(days)) {
-      throw new Error(
-        `Unsupported days value: ${days}. Allowed values: ${allowedDays.join(
-          ", "
-        )}`
-      );
+    if (!isChartDays(days)) {
+      throw new ValidationError(`Unsupported days value: ${days}. Allowed values: ${CHART_DAYS.join(', ')}.`);
     }
   }
 
-  private validateSearchQuery(query: string): void {
-    if (!query || query.trim().length < 2) {
-      throw new Error("Search query must be at least 2 characters long");
+  private validateSearchQuery(query: string): string {
+    const trimmed = query.trim();
+    if (trimmed.length < SEARCH_MIN_LENGTH || trimmed.length > SEARCH_MAX_LENGTH) {
+      throw new ValidationError(
+        `Search query must be between ${SEARCH_MIN_LENGTH} and ${SEARCH_MAX_LENGTH} characters long.`,
+      );
     }
+    return trimmed;
   }
 }

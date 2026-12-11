@@ -16,12 +16,15 @@ Express 5 + TypeScript API that validates requests, rate-limits clients, and ser
 
 | Path | Responsibility |
 |---|---|
-| `src/server.ts` | Express app, middleware, and startup |
-| `src/config/config.ts` | Reads environment variables (`.env.example` lists them) |
-| `src/routes/` | Wiring of dependencies and routes |
+| `src/app.ts` | `createApp()`: middleware, routes, and dependency wiring, without listening |
+| `src/server.ts` | Starts the server; graceful shutdown on `SIGTERM`/`SIGINT`; exits on unhandled errors |
+| `src/config/config.ts` | The only reader of environment variables; validates them at startup |
+| `src/domain/constants.ts` | Business limits shared by validation and services (currencies, chart ranges, coin-id rule) |
+| `src/errors/app-error.ts` | Error classes with HTTP status and stable `code` |
+| `src/routes/` | Cryptocurrency and health routes |
 | `src/controllers/` | HTTP request and response handling |
-| `src/services/` | Validation and business rules |
-| `src/repositories/` | CoinGecko calls, response mapping, and caching |
-| `src/middleware/` | Joi validation, rate limiting, error handling |
-| `src/utils/` | Axios HTTP client and Winston logger |
-| `test/` | Jest unit tests |
+| `src/services/` | Business rules |
+| `src/repositories/` | CoinGecko calls, response mapping, and per-instance caching |
+| `src/middleware/` | Request id and access log, Joi validation, rate limiting, RFC 9457 error handler |
+| `src/utils/` | Axios HTTP client (maps upstream failures), Winston logger (JSON, redaction), request context |
+| `test/` | Jest unit tests, plus HTTP tests with supertest against `createApp()` and a fake CoinGecko client |

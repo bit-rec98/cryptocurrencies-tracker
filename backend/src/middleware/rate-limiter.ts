@@ -1,22 +1,30 @@
+import { NextFunction, Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { envConfig } from '../config/config';
+import { AppConfig } from '../config/config';
+import { RateLimitedError } from '../errors/app-error';
 
-export const apiLimiter = rateLimit({
-  windowMs: envConfig.rateLimitWindowMs,
-  max: envConfig.rateLimitMax,
-  message: {
-    success: false,
-    message: 'Too many requests from this IP, please try again later.'
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+/**
+ * Per-client-IP limits. Behind a proxy, `trust proxy` (TRUST_PROXY) must be set so that
+ * `req.ip` is the client and not the proxy.
+ */
+export const createRateLimiters = (options: AppConfig['rateLimit']) => {
+  const rejectWith = (detail: string) => (_req: Request, _res: Response, next: NextFunction) =>
+    next(new RateLimitedError(detail));
 
-export const strictLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 30, // limit each IP to 30 requests per windowMs
-  message: {
-    success: false,
-    message: 'Too many requests for this endpoint, please try again later.'
-  }
-});
+  return {
+    api: rateLimit({
+      windowMs: options.windowMs,
+      limit: options.max,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: rejectWith('Too many requests from this client. Please try again later.'),
+    }),
+    search: rateLimit({
+      windowMs: options.windowMs,
+      limit: options.searchMax,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: rejectWith('Too many search requests from this client. Please try again later.'),
+    }),
+  };
+};

@@ -1,5 +1,6 @@
 import { CryptocurrencyService } from '../src/services/cryptocurrency-service';
 import { ICryptocurrencyRepository } from '../src/interfaces/icryptocurrency-repository';
+import { ValidationError } from '../src/errors/app-error';
 
 const createRepositoryStub = (): jest.Mocked<ICryptocurrencyRepository> => ({
   getAllCryptocurrencies: jest.fn().mockResolvedValue([]),
@@ -31,7 +32,7 @@ describe('CryptocurrencyService', () => {
       [1, 0],
       [1, 251],
     ])('rejects page=%i limit=%i', async (page, limit) => {
-      await expect(service.getTopCryptocurrencies(page, limit, 'usd')).rejects.toThrow();
+      await expect(service.getTopCryptocurrencies(page, limit, 'usd')).rejects.toThrow(ValidationError);
       expect(repository.getAllCryptocurrencies).not.toHaveBeenCalled();
     });
 
@@ -50,10 +51,21 @@ describe('CryptocurrencyService', () => {
 
   describe('getCryptocurrencyDetails', () => {
     it('rejects a blank id', async () => {
-      await expect(service.getCryptocurrencyDetails('   ', 'usd')).rejects.toThrow(
-        'Cryptocurrency ID is required',
-      );
+      await expect(service.getCryptocurrencyDetails('   ', 'usd')).rejects.toThrow(ValidationError);
       expect(repository.getCryptocurrencyById).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('coin id rule', () => {
+    it.each(['../secrets', 'bit/coin', 'BTC', '-x'])('rejects the id %p', async (id) => {
+      await expect(service.getCryptocurrencyDetails(id, 'usd')).rejects.toThrow(ValidationError);
+      await expect(service.getCryptocurrencyChart(id, 7, 'usd')).rejects.toThrow(ValidationError);
+      expect(repository.getCryptocurrencyById).not.toHaveBeenCalled();
+    });
+
+    it('normalizes the currency to lowercase', async () => {
+      await service.getCryptocurrencyDetails('usd-coin', 'EUR');
+      expect(repository.getCryptocurrencyById).toHaveBeenCalledWith('usd-coin', 'eur');
     });
   });
 
@@ -73,13 +85,17 @@ describe('CryptocurrencyService', () => {
   describe('searchCryptocurrencies', () => {
     it.each(['', 'a', ' b '])('rejects the too-short query %p', async (query) => {
       await expect(service.searchCryptocurrencies(query)).rejects.toThrow(
-        'Search query must be at least 2 characters long',
+        'Search query must be between 2 and 100 characters long',
       );
     });
 
-    it('accepts a two-character query', async () => {
-      await service.searchCryptocurrencies('bt');
+    it('accepts a two-character query and trims it', async () => {
+      await service.searchCryptocurrencies(' bt ');
       expect(repository.searchCryptocurrencies).toHaveBeenCalledWith('bt');
+    });
+
+    it('rejects a query longer than 100 characters', async () => {
+      await expect(service.searchCryptocurrencies('a'.repeat(101))).rejects.toThrow(ValidationError);
     });
   });
 });

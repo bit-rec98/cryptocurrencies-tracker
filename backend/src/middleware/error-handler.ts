@@ -1,42 +1,67 @@
-import { Request, Response, NextFunction } from 'express';
-import axios from 'axios';
+import { STATUS_CODES } from 'node:http';
+import { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
+import { AppError, NotFoundError, UpstreamError, ValidationError } from '../errors/app-error';
 import { logger } from '../utils/logger';
 
-export interface AppError extends Error {
-  statusCode?: number;
-  isOperational?: boolean;
+/** RFC 9457 problem details, plus a stable `code` and the request id. */
+interface ProblemDetails {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  instance: string;
+  code: string;
+  requestId?: string;
+  errors?: ValidationError['errors'];
 }
 
-// Express identifies error handlers by their four parameters, so `_next` must stay.
-export const errorHandler = (err: AppError, req: Request, res: Response, _next: NextFunction) => {
-  logger.error(`${req.method} ${req.originalUrl} — ${err.message}`, { stack: err.stack, statusCode: err.statusCode });
-
-  // Default error
-  let statusCode = err.statusCode || 500;
-  let message = err.message || 'Internal Server Error';
-
-  // Axios/HTTP errors
-  if (axios.isAxiosError<{ message?: string }>(err) && err.response) {
-    statusCode = err.response.status || 500;
-    message = err.response.data?.message || message;
-  }
-
-  // Validation errors
-  if (err.name === 'ValidationError') {
-    statusCode = 400;
-    message = 'Validation Error';
-  }
-
-  res.status(statusCode).json({
-    success: false,
-    message,
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
-  });
+const hasClientErrorStatus = (err: unknown): err is { status: number } => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && status >= 400 && status < 500;
 };
 
-export const notFoundHandler = (req: Request, res: Response) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.originalUrl} not found`
-  });
+const toAppError = (err: unknown): AppError => {
+  if (err instanceof AppError) return err;
+  // Errors raised by Express itself, such as a malformed percent-encoded path.
+  if (hasClientErrorStatus(err)) return new AppError(err.status, 'BAD_REQUEST', 'The request is malformed.');
+  return new AppError(500, 'INTERNAL_ERROR', 'An unexpected error occurred.');
+};
+
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  const appError = toAppError(err);
+  const logMeta = { code: appError.code, status: appError.status, method: req.method, path: req.originalUrl };
+
+  if (appError.status >= 500) {
+    // Log the original error (stack included). Its message never reaches the client.
+    const original = err instanceof Error ? err : new Error(String(err));
+    logger.error(original.message, { ...logMeta, stack: original.stack });
+  } else {
+    logger.info(`Request rejected: ${appError.message}`, logMeta);
+  }
+
+  const problem: ProblemDetails = {
+    type: 'about:blank',
+    title: STATUS_CODES[appError.status] ?? 'Error',
+    status: appError.status,
+    detail: appError.message,
+    instance: req.originalUrl.split('?')[0],
+    code: appError.code,
+    requestId: res.locals.requestId,
+    ...(appError instanceof ValidationError && appError.errors.length > 0 && { errors: appError.errors }),
+  };
+
+  if (appError instanceof UpstreamError && appError.retryAfterSeconds !== undefined) {
+    res.setHeader('Retry-After', String(appError.retryAfterSeconds));
+  }
+
+  res.status(appError.status).type('application/problem+json').json(problem);
+};
+
+export const notFoundHandler = (req: Request, _res: Response, next: NextFunction): void => {
+  next(new NotFoundError('ROUTE_NOT_FOUND', `No route matches ${req.method} ${req.originalUrl.split('?')[0]}.`));
 };

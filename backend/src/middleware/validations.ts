@@ -1,52 +1,100 @@
-import { Request, Response, NextFunction } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import Joi from 'joi';
+import { FieldError, ValidationError } from '../errors/app-error';
+import {
+  CHART_DAYS,
+  COIN_ID_MAX_LENGTH,
+  COIN_ID_PATTERN,
+  DEFAULT_CHART_DAYS,
+  DEFAULT_CURRENCY,
+  DEFAULT_PAGE,
+  DEFAULT_PAGE_LIMIT,
+  MAX_PAGE_LIMIT,
+  SEARCH_MAX_LENGTH,
+  SEARCH_MIN_LENGTH,
+  SUPPORTED_CURRENCIES,
+} from '../domain/constants';
 
-export const validateQuery = (schema: Joi.ObjectSchema) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const { error } = schema.validate(req.query);
-    if (error) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation error',
-        details: error.details.map(detail => detail.message)
-      });
+type Location = 'params' | 'query';
+
+interface ValidatedInput {
+  params?: unknown;
+  query?: unknown;
+}
+
+/**
+ * Validates `req.params` and `req.query` against Joi schemas. Unknown parameters are rejected.
+ * The converted values (numbers, defaults) are stored for the controller in `res.locals`.
+ */
+export const validate =
+  (schemas: Partial<Record<Location, Joi.ObjectSchema>>) =>
+  (req: Request, res: Response, next: NextFunction): void => {
+    const errors: FieldError[] = [];
+    const validated: ValidatedInput = {};
+
+    for (const location of ['params', 'query'] as const) {
+      const schema = schemas[location];
+      if (!schema) continue;
+
+      const { error, value } = schema.validate(req[location] ?? {}, { abortEarly: false, convert: true });
+      if (error) {
+        errors.push(
+          ...error.details.map((detail) => ({
+            location,
+            field: detail.path.join('.'),
+            message: detail.message,
+          })),
+        );
+      } else {
+        validated[location] = value;
+      }
     }
+
+    if (errors.length > 0) {
+      next(new ValidationError('The request has invalid parameters.', errors));
+      return;
+    }
+
+    res.locals.validated = validated;
     next();
   };
-};
 
-export const validateParams = (schema: Joi.ObjectSchema) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const { error } = schema.validate(req.params);
-    if (error) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation error',
-        details: error.details.map(detail => detail.message)
-      });
-    }
-    next();
-  };
-};
+/** Returns the values produced by `validate` for the given location. */
+export const getValidated = <T>(res: Response, location: Location): T =>
+  (res.locals.validated as ValidatedInput)[location] as T;
 
-// Validation schemas
+const currency = Joi.string()
+  .lowercase()
+  .valid(...SUPPORTED_CURRENCIES)
+  .default(DEFAULT_CURRENCY);
+
 export const cryptocurrencySchemas = {
-  getTopCryptocurrencies: Joi.object({
-    page: Joi.number().integer().min(1).default(1),
-    limit: Joi.number().integer().min(1).max(250).default(50),
-    currency: Joi.string().valid('usd', 'eur', 'btc', 'eth', 'gbp', 'jpy', 'cad', 'aud').default('usd')
+  coinIdParams: Joi.object({
+    id: Joi.string()
+      .max(COIN_ID_MAX_LENGTH)
+      .pattern(COIN_ID_PATTERN)
+      .required()
+      .messages({ 'string.pattern.base': '"id" must be a CoinGecko coin id such as "bitcoin" or "usd-coin"' }),
   }),
 
-  getCryptocurrencyDetails: Joi.object({
-    id: Joi.string().required().min(1)
+  listQuery: Joi.object({
+    page: Joi.number().integer().min(1).max(10000).default(DEFAULT_PAGE),
+    limit: Joi.number().integer().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
+    currency,
   }),
 
-  getCryptocurrencyChart: Joi.object({
-    days: Joi.number().valid(1, 7, 14, 30, 90, 180, 365).default(7),
-    currency: Joi.string().valid('usd', 'eur', 'btc', 'eth', 'gbp', 'jpy', 'cad', 'aud').default('usd')
+  detailsQuery: Joi.object({ currency }),
+
+  chartQuery: Joi.object({
+    days: Joi.number()
+      .valid(...CHART_DAYS)
+      .default(DEFAULT_CHART_DAYS),
+    currency,
   }),
 
-  searchCryptocurrencies: Joi.object({
-    q: Joi.string().required().min(2)
-  })
+  searchQuery: Joi.object({
+    q: Joi.string().trim().min(SEARCH_MIN_LENGTH).max(SEARCH_MAX_LENGTH).required(),
+  }),
+
+  noQuery: Joi.object({}),
 };

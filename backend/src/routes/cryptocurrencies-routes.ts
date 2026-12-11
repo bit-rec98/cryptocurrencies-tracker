@@ -1,43 +1,25 @@
-import express from "express";
-import { CryptocurrencyController } from "../controllers/cryptocurrency-controller";
-import {
-  validateQuery,
-  validateParams,
-  cryptocurrencySchemas,
-} from "../middleware/validations";
-import { strictLimiter } from "../middleware/rate-limiter";
+import express, { RequestHandler } from 'express';
+import { CryptocurrencyController } from '../controllers/cryptocurrency-controller';
+import { cryptocurrencySchemas as schemas, validate } from '../middleware/validations';
 
 export const createCryptocurrencyRoutes = (
-  cryptoController: CryptocurrencyController
+  controller: CryptocurrencyController,
+  searchLimiter: RequestHandler,
 ) => {
   const router = express.Router();
 
+  router.get('/', validate({ query: schemas.listQuery }), controller.getTopCryptocurrencies);
+  router.get('/trending', validate({ query: schemas.noQuery }), controller.getTrendingCryptocurrencies);
+  router.get('/search', searchLimiter, validate({ query: schemas.searchQuery }), controller.searchCryptocurrencies);
   router.get(
-    "/",
-    validateQuery(cryptocurrencySchemas.getTopCryptocurrencies),
-    cryptoController.getTopCryptocurrencies
+    '/:id',
+    validate({ params: schemas.coinIdParams, query: schemas.detailsQuery }),
+    controller.getCryptocurrencyById,
   );
-
-  router.get("/trending", cryptoController.getTrendingCryptocurrencies);
-
   router.get(
-    "/search",
-    validateQuery(cryptocurrencySchemas.searchCryptocurrencies),
-    strictLimiter,
-    cryptoController.searchCryptocurrencies
-  );
-
-  router.get(
-    "/:id",
-    validateParams(cryptocurrencySchemas.getCryptocurrencyDetails),
-    cryptoController.getCryptocurrencyById
-  );
-
-  router.get(
-    "/:id/chart",
-    validateParams(cryptocurrencySchemas.getCryptocurrencyDetails),
-    validateQuery(cryptocurrencySchemas.getCryptocurrencyChart),
-    cryptoController.getCryptocurrencyChart
+    '/:id/chart',
+    validate({ params: schemas.coinIdParams, query: schemas.chartQuery }),
+    controller.getCryptocurrencyChart,
   );
 
   return router;
