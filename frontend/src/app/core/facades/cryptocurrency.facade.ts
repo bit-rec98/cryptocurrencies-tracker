@@ -1,10 +1,11 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
-import { Subject, debounceTime, distinctUntilChanged, switchMap, EMPTY } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Subject, catchError, debounceTime, distinctUntilChanged, switchMap, EMPTY, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CryptocurrencyRepository } from '../repositories/cryptocurrency.repository';
 import { SettingsService } from '../services/settings.service';
 import { ChartDays } from '../config/api.config';
 import {
+  ApiResponse,
   Cryptocurrency,
   CryptocurrencyDetails,
   Pagination,
@@ -81,19 +82,17 @@ export class CryptocurrencyFacade {
             return EMPTY;
           }
           this._searchLoading.set(true);
-          return this.repository.searchCryptocurrencies(query);
+          return this.repository.searchCryptocurrencies(query).pipe(
+            // Handle the error inside switchMap: an error reaching the outer stream would end
+            // the subscription, and every later search would silently do nothing.
+            catchError(() => of<ApiResponse<SearchResult[]>>({ success: false, data: [] }))
+          );
         }),
         takeUntilDestroyed()
       )
-      .subscribe({
-        next: (response) => {
-          this._searchResults.set(response.data ?? []);
-          this._searchLoading.set(false);
-        },
-        error: () => {
-          this._searchResults.set([]);
-          this._searchLoading.set(false);
-        },
+      .subscribe((response) => {
+        this._searchResults.set(response.data ?? []);
+        this._searchLoading.set(false);
       });
   }
 

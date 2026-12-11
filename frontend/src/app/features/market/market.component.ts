@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -7,7 +7,6 @@ import { PriceBadgeComponent } from '../../shared/components/price-badge/price-b
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { CryptoPricePipe } from '../../shared/pipes/crypto-price.pipe';
 import { LargeNumberPipe } from '../../shared/pipes/large-number.pipe';
-import { Cryptocurrency } from '../../core/models/cryptocurrency.model';
 
 type SortField = 'market_cap_rank' | 'current_price' | 'price_change_percentage_24h' | 'market_cap' | 'total_volume';
 type SortDir = 'asc' | 'desc';
@@ -24,7 +23,6 @@ type SortDir = 'asc' | 'desc';
         LargeNumberPipe,
     ],
     templateUrl: './market.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './market.component.scss'
 })
 export class MarketComponent implements OnInit {
@@ -43,7 +41,7 @@ export class MarketComponent implements OnInit {
     const coins = this.facade.cryptocurrencies();
     const q = this.filterQuery().toLowerCase().trim();
 
-    let filtered = q
+    const filtered = q
       ? coins.filter(
           (c) => c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)
         )

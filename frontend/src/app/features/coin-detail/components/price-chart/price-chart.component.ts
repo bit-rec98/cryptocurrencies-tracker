@@ -6,8 +6,7 @@ import {
   OnDestroy,
   ViewChild,
   ElementRef,
-  SimpleChanges,
-  ChangeDetectionStrategy
+  SimpleChanges
 } from '@angular/core';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { PriceHistory } from '../../../../core/models/cryptocurrency.model';
@@ -19,7 +18,6 @@ Chart.register(...registerables);
     selector: 'app-price-chart',
     imports: [],
     templateUrl: './price-chart.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './price-chart.component.scss'
 })
 export class PriceChartComponent implements AfterViewInit, OnChanges, OnDestroy {

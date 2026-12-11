@@ -1,4 +1,4 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Currency, SUPPORTED_CURRENCIES } from '../config/api.config';
 
 @Injectable({ providedIn: 'root' })

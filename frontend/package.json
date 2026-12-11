@@ -7,8 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
-    "test": "ng test --watch=false --browsers=ChromeHeadless",
-    "check": "npm run typecheck && npm run build"
+    "test": "ng test --watch=false",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "lint": "ng lint"
   },
   "private": true,
   "dependencies": {
@@ -29,15 +30,13 @@
     "@angular/build": "^22.3.1",
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.3",
-    "@types/jasmine": "~5.1.0",
-    "istanbul-lib-instrument": "^6.0.3",
-    "jasmine-core": "~5.1.0",
-    "karma": "~6.4.0",
-    "karma-chrome-launcher": "~3.2.0",
-    "karma-coverage": "~2.2.0",
-    "karma-jasmine": "~5.1.0",
-    "karma-jasmine-html-reporter": "~2.1.0",
-    "typescript": "~6.0.3"
+    "@eslint/js": "^10.0.1",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
+    "jsdom": "^31.2.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "^5.0.0"
   },
   "engines": {
     "node": ">=24 <25"

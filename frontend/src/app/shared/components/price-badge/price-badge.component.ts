@@ -1,10 +1,9 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input } from '@angular/core';
 
 @Component({
     selector: 'app-price-badge',
     imports: [],
     templateUrl: './price-badge.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './price-badge.component.scss'
 })
 export class PriceBadgeComponent {

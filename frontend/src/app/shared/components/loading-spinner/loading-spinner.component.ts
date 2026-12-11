@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-loading-spinner',
@@ -8,7 +8,6 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
       <div class="spinner"></div>
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .spinner-wrapper {
       display: flex;
