@@ -1,70 +1,59 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { config } from '../config/config.js';
+import { logger } from '../utils/logger.js';
+
+/** Fallback messages when the backend's response carries no problem `detail`. */
+const FALLBACK_BY_STATUS: Record<number, string> = {
+  400: 'The backend rejected the request parameters.',
+  404: 'The requested cryptocurrency was not found.',
+  429: 'Rate limit exceeded. Please try again later.',
+};
+
+/**
+ * Turns a failed backend call into an Error whose message is safe to show to the model.
+ * The backend returns RFC 9457 problem details; their `detail` is written for API clients.
+ */
+export const toToolError = (error: unknown, backendUrl: string = config.backend.apiUrl): Error => {
+  if (!axios.isAxiosError(error)) {
+    return error instanceof Error ? error : new Error('Unknown error while calling the backend API.');
+  }
+
+  if (!error.response) {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      return new Error('The backend API did not respond in time. Please try again.');
+    }
+    return new Error(`The backend API is not reachable at ${backendUrl}. Is it running?`);
+  }
+
+  const { status, data } = error.response;
+  const detail = (data as { detail?: unknown } | undefined)?.detail;
+  if (typeof detail === 'string' && detail.length > 0) {
+    return new Error(detail);
+  }
+  return new Error(FALLBACK_BY_STATUS[status] ?? 'The backend API failed. Please try again later.');
+};
 
 export class HttpClientService {
-  private client: AxiosInstance;
+  private readonly client: AxiosInstance;
 
   constructor() {
     this.client = axios.create({
       baseURL: config.backend.apiUrl,
       timeout: config.backend.timeout,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { Accept: 'application/json' },
     });
-
-    this.setupInterceptors();
   }
 
-  private setupInterceptors(): void {
-    // Request interceptor
-    this.client.interceptors.request.use(
-      (config) => {
-        if (config.url && config.method) {
-          console.error(`[HTTP] ${config.method.toUpperCase()} ${config.url}`);
-        }
-        return config;
-      },
-      (error) => {
-        console.error('[HTTP] Request error:', error.message);
-        return Promise.reject(error);
+  async get<T>(url: string, requestConfig?: AxiosRequestConfig): Promise<T> {
+    try {
+      const response = await this.client.get<T>(url, requestConfig);
+      logger.debug(`[HTTP] ${response.status} GET ${url}`);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        logger.warn(`[HTTP] GET ${url} failed`, error.response?.status ?? error.code);
       }
-    );
-
-    // Response interceptor
-    this.client.interceptors.response.use(
-      (response: AxiosResponse) => {
-        console.error(`[HTTP] Response ${response.status} from ${response.config.url}`);
-        return response;
-      },
-      (error: AxiosError) => {
-        if (error.code === 'ECONNREFUSED') {
-          console.error('[HTTP] Connection refused - Backend server may not be running');
-          throw new Error('Backend server is not available. Please ensure the backend is running on http://localhost:3000');
-        }
-        
-        console.error('[HTTP] Response error:', error.response?.status, error.response?.statusText || error.message);
-        
-        // Fix: Check if response exists before checking status
-        if (error.response) {
-          const status = error.response.status;
-          
-          if (status === 404) {
-            throw new Error('Requested cryptocurrency not found');
-          } else if (status === 429) {
-            throw new Error('Rate limit exceeded. Please try again later');
-          } else if (status >= 500) {
-            throw new Error('Backend server error. Please try again later');
-          }
-        }
-        
-        return Promise.reject(error);
-      }
-    );
-  }
-
-  async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-    const response = await this.client.get<T>(url, config);
-    return response.data;
+      throw toToolError(error);
+    }
   }
 }

@@ -48,7 +48,8 @@ export const PaginatedResponseSchema = ApiResponseSchema.extend({
   pagination: z.object({
     page: z.number(),
     limit: z.number(),
-    total: z.number(),
+    count: z.number(),
+    hasMore: z.boolean(),
   }).optional(),
 });
 
@@ -65,7 +66,8 @@ export type PaginatedResponse<T> = ApiResponse<T> & {
   pagination?: {
     page: number;
     limit: number;
-    total: number;
+    count: number;
+    hasMore: boolean;
   };
 };
 // Search and trending results are passed through from the backend without runtime validation.
