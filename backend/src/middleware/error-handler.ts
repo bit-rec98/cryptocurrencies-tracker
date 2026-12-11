@@ -1,6 +1,6 @@
 import { STATUS_CODES } from 'node:http';
 import { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
-import { AppError, NotFoundError, UpstreamError, ValidationError } from '../errors/app-error';
+import { AppError, NotFoundError, UnauthorizedError, UpstreamError, ValidationError } from '../errors/app-error';
 import { logger } from '../utils/logger';
 
 /** RFC 9457 problem details, plus a stable `code` and the request id. */
@@ -57,6 +57,10 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 
   if (appError instanceof UpstreamError && appError.retryAfterSeconds !== undefined) {
     res.setHeader('Retry-After', String(appError.retryAfterSeconds));
+  }
+
+  if (appError instanceof UnauthorizedError) {
+    res.setHeader('WWW-Authenticate', 'Bearer');
   }
 
   res.status(appError.status).type('application/problem+json').json(problem);

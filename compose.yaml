@@ -1,0 +1,23 @@
+# Local PostgreSQL for development and integration tests. Not used in production.
+#   docker compose up -d
+#   DATABASE_URL=postgres://crypto:crypto@127.0.0.1:5433/crypto_tracker        (development)
+#   TEST_DATABASE_URL=postgres://crypto:crypto@127.0.0.1:5433/crypto_tracker_test (tests; reset on every run)
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: crypto
+      POSTGRES_PASSWORD: crypto
+      POSTGRES_DB: crypto_tracker
+    ports:
+      - 127.0.0.1:5433:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./backend/scripts/create-test-database.sql:/docker-entrypoint-initdb.d/create-test-database.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U crypto -d crypto_tracker']
+      interval: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

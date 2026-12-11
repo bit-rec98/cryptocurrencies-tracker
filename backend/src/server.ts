@@ -1,8 +1,16 @@
 import { createApp } from './app';
 import { config } from './config/config';
+import { createPool } from './db/pool';
 import { logger } from './utils/logger';
 
-const app = createApp({ config });
+const pool = config.database.url
+  ? createPool({ connectionString: config.database.url, max: config.database.poolMax, applicationName: 'crypto-tracker-api' })
+  : undefined;
+if (!pool) {
+  logger.info('DATABASE_URL is not set: market snapshots are disabled');
+}
+
+const app = createApp({ config, pool });
 
 const server = app.listen(config.port, () => {
   logger.info('Server listening', { port: config.port, nodeEnv: config.nodeEnv });
@@ -33,7 +41,9 @@ const shutdown = (signal: NodeJS.Signals): void => {
       process.exit(1);
     }
     logger.info('Server closed');
-    process.exit(0);
+    void (pool?.end() ?? Promise.resolve())
+      .catch((poolError: Error) => logger.warn('Error while closing the database pool', { error: poolError.message }))
+      .finally(() => process.exit(0));
   });
   server.closeIdleConnections();
 };

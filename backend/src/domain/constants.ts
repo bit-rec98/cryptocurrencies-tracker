@@ -16,6 +16,10 @@ export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 100;
 export const SEARCH_MAX_RESULTS = 25;
 
+/** Stored snapshot history (ADR-002): the API serves up to 90 days, 7 by default. */
+export const SNAPSHOT_HISTORY_MAX_DAYS = 90;
+export const DEFAULT_SNAPSHOT_DAYS = 7;
+
 /**
  * CoinGecko coin ids: lowercase letters and digits, with single `-`, `_` or `.` separators
  * (for example `bitcoin`, `usd-coin`, `wrapped-steth`). Rejecting `/`, leading dots and `..`
