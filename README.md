@@ -23,17 +23,17 @@ A full-stack cryptocurrency market tracker. An Angular web app and an MCP server
 **Known limitations**
 
 - Data depends on CoinGecko's free tier, which is rate-limited. The backend caches responses for 30 seconds to 5 minutes, depending on the endpoint.
-- `pagination.total` in the list response is the number of items on the current page, not the total number of coins.
+- The market list cannot show a total page count, because CoinGecko does not report the number of coins.
 
 ## Technology Stack
 
 | Area | Technology |
 |---|---|
 | Runtime | Node.js 24 LTS (`.nvmrc`), TypeScript 5.9 |
-| Backend | Express 5, Joi validation, Axios, node-cache, Winston, Helmet, CORS, express-rate-limit |
+| Backend | Express 5, Joi validation, Axios, node-cache, Winston (structured JSON logs), Helmet, CORS, express-rate-limit |
 | Frontend | Angular 18 (standalone components, signals), RxJS, Chart.js, SCSS |
 | MCP server | `@modelcontextprotocol/sdk` (stdio transport), Zod |
-| Tests | Jest (backend), Vitest (MCP server) |
+| Tests | Jest and supertest (backend), Vitest (MCP server) |
 | CI | GitHub Actions: lint, type check, tests, build, `npm audit`, gitleaks |
 
 ## Architecture Overview
@@ -45,7 +45,7 @@ MCP server ───┘          (validation, rate limit, in-memory cache)
 (stdio, run locally by an MCP client)
 ```
 
-- **Backend:** `routes → controllers → services → repositories → IHttpClient`. Controllers handle HTTP only. Services enforce the validation and business rules. Repositories are the only code that calls CoinGecko, and they cache its responses.
+- **Backend:** `routes → controllers → services → repositories → IHttpClient`. Request validation (Joi) runs before the controllers. Controllers handle HTTP only. Services enforce the business rules. Repositories are the only code that calls CoinGecko; they cache its responses, and the HTTP client converts CoinGecko failures into the API's own errors. `createApp()` builds the app, and `server.ts` starts it and handles graceful shutdown.
 - **Frontend:** `component → CryptocurrencyFacade (signals) → CryptocurrencyRepository → HttpClient`. Pages are lazy-loaded standalone components. `errorInterceptor` turns HTTP errors into user-facing messages.
 - **MCP server:** each tool validates its arguments with Zod, calls the backend API, and returns the JSON response as text.
 
@@ -66,15 +66,23 @@ cp backend/.env.example backend/.env # then adjust values if needed
 
 ### Backend configuration (`backend/.env`)
 
+All variables are optional. The server validates them at startup and refuses to start, listing every problem, if any value is invalid. `backend/.env.example` is a commented template.
+
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `3000` | Port the API listens on |
 | `NODE_ENV` | `development` | `development`, `production`, or `test` |
 | `COINGECKO_API_URL` | `https://api.coingecko.com/api/v3` | CoinGecko base URL |
 | `COINGECKO_API_KEY` | *(empty)* | Optional; sent as `x-cg-api-key` |
-| `CORS_ORIGIN` | `http://localhost:4200` | The only origin allowed to call the API from a browser |
+| `COINGECKO_TIMEOUT_MS` | `10000` | Timeout for each CoinGecko request |
+| `CORS_ORIGIN` | `http://localhost:4200` | Comma-separated browser origins allowed to call the API (`scheme://host[:port]`, no trailing slash) |
 | `RATE_LIMIT_WINDOW_MS` | `900000` | Rate-limit window (15 minutes) |
-| `RATE_LIMIT_MAX` | `100` | Requests per IP per window on `/api` |
+| `RATE_LIMIT_MAX` | `100` | Requests per client IP per window on `/api` |
+| `SEARCH_RATE_LIMIT_MAX` | `30` | Search requests per client IP per window |
+| `TRUST_PROXY` | `0` | Number of reverse proxies in front of the API; set `1` behind a hosting proxy so rate limits see the client IP |
+| `LOG_LEVEL` | `http` | `error`, `warn`, `info`, `http` (adds one line per request), `debug`, or `silent` |
+| `LOG_FORMAT` | `json` | `json` (structured, for hosting) or `pretty` (local development) |
+| `SHUTDOWN_TIMEOUT_MS` | `10000` | Grace period for in-flight requests on `SIGTERM` |
 
 ### Frontend configuration
 
@@ -96,26 +104,71 @@ Production build of the API: `npm run build --prefix backend && npm start --pref
 ## Testing
 
 ```bash
-npm test --prefix backend      # Jest unit tests
+npm test --prefix backend      # Jest unit and HTTP tests (no network needed)
 npm test --prefix mcp-server   # Vitest unit tests
 npm run check                  # lint, type check, tests and build for all packages (same as CI)
 ```
 
 ## API Reference
 
-Base path `/api/v1/cryptocurrencies`. Successful responses are `{ "success": true, "data": ... }`, and errors are `{ "success": false, "message": "..." }`.
+Base path `/api/v1/cryptocurrencies`. Only `GET` is supported. Successful responses are `{ "success": true, "data": ... }`.
 
 | Method | Path | Query parameters | Description |
 |---|---|---|---|
-| GET | `/` | `page` (≥ 1, default 1), `limit` (1–250, default 50), `currency` | Top coins by market cap; the response adds `pagination` |
+| GET | `/` | `page` (1–10000, default 1), `limit` (1–250, default 50), `currency` | Top coins by market cap. The response adds `pagination` (see below) |
 | GET | `/trending` | none | CoinGecko trending coins (`data.coins[].item`) |
-| GET | `/search` | `q` (required, ≥ 2 characters) | Coins matching a name or symbol |
-| GET | `/:id` | `currency` | Details for one coin (CoinGecko id, for example `bitcoin`) |
+| GET | `/search` | `q` (required, 2–100 characters) | Up to 25 coins matching a name or symbol |
+| GET | `/:id` | `currency` | Details for one coin |
 | GET | `/:id/chart` | `days` (1, 7, 14, 30, 90, 180, or 365; default 7), `currency` | Price, market-cap, and volume history (`[timestamp_ms, value]` pairs) |
 
-- `currency` is one of `usd`, `eur`, `btc`, `eth`, `gbp`, `jpy`, `cad`, `aud`; the default is `usd`.
-- `GET /health` (outside the API base path) returns `{ "status": "UP", "timestamp": "..." }`.
-- Rate limits: 100 requests per 15 minutes per IP on `/api`, plus 30 per 15 minutes on `/search`. Over the limit, the API answers `429`.
+- `:id` is a CoinGecko coin id: lowercase letters and digits with single `-`, `_` or `.` separators, at most 100 characters (for example `bitcoin`, `usd-coin`).
+- `currency` is one of `usd`, `eur`, `btc`, `eth`, `gbp`, `jpy`, `cad`, `aud` (case-insensitive); the default is `usd`.
+- Unknown query parameters are rejected with `400`.
+- **Pagination:** `{ "page": 1, "limit": 50, "count": 50, "hasMore": true }`. CoinGecko does not report a total, so `hasMore` is `true` when the page is full and another page may exist.
+- **Rate limits:** `RATE_LIMIT_MAX` requests per window per client IP on `/api`, plus `SEARCH_RATE_LIMIT_MAX` on `/search`. Responses carry `RateLimit` and `RateLimit-Policy` headers.
+- Every response carries an `X-Request-Id` header. A well-formed incoming `X-Request-Id` is reused, so callers can correlate logs.
+
+### Errors
+
+Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details with `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "The request has invalid parameters.",
+  "instance": "/api/v1/cryptocurrencies/bitcoin",
+  "code": "VALIDATION_ERROR",
+  "requestId": "7cfd9f62-3885-4b66-9e5e-d2a0745ce47e",
+  "errors": [{ "location": "query", "field": "currency", "message": "\"currency\" must be one of [usd, eur, btc, eth, gbp, jpy, cad, aud]" }]
+}
+```
+
+`code` is stable and meant for programs; `detail` is meant for people. `errors` appears only on validation errors.
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Invalid or unknown parameters |
+| 400 | `BAD_REQUEST` | Malformed request, such as a bad percent-encoding |
+| 404 | `COIN_NOT_FOUND` | CoinGecko has no coin with that id |
+| 404 | `ROUTE_NOT_FOUND` | No such endpoint |
+| 429 | `RATE_LIMITED` | This client exceeded the API's rate limit |
+| 500 | `INTERNAL_ERROR` | Unexpected server error (details are logged, never returned) |
+| 502 | `UPSTREAM_UNAVAILABLE` | CoinGecko failed or could not be reached |
+| 503 | `UPSTREAM_RATE_LIMITED` | CoinGecko is rate-limiting this API; includes `Retry-After` |
+| 504 | `UPSTREAM_TIMEOUT` | CoinGecko did not answer within `COINGECKO_TIMEOUT_MS` |
+
+### Health checks
+
+These live outside the API base path and are not rate-limited.
+
+| Path | Meaning |
+|---|---|
+| `GET /health/live` (also `/health`) | Liveness: the process is up. `200 { "status": "UP" }` |
+| `GET /health/ready` | Readiness: `200 { "status": "READY" }`, or `503 { "status": "SHUTTING_DOWN" }` after `SIGTERM` |
+
+Neither check calls CoinGecko, so an upstream outage does not make the host restart the API.
 
 ## Frontend Routes
 
