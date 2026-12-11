@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows Keep
 - Unit tests for the backend service rules and coin-detail mapping, and for the MCP tool arguments and handlers.
 - ESLint 10 configuration for the backend and the MCP server.
 - `mcp-server/.env.example`, a root `.nvmrc` (Node 24 LTS), and a root `npm run check`.
+- A versioned pre-push hook (`.githooks/pre-push`) that blocks direct pushes to `main` and `development`.
 
 ### Changed
 
