@@ -6,7 +6,8 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "install:all": "npm ci --prefix backend && npm ci --prefix frontend && npm ci --prefix mcp-server",
+    "hooks": "git config core.hooksPath .githooks",
+    "install:all": "npm run hooks && npm ci --prefix backend && npm ci --prefix frontend && npm ci --prefix mcp-server",
     "check": "npm run check --prefix backend && npm run check --prefix mcp-server && npm run check --prefix frontend"
   }
 }

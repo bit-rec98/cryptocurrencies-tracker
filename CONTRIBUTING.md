@@ -14,7 +14,8 @@ npm run check
 
 - `main`: released code. `development`: integration. Create `feature/*`, `fix/*`, `chore/*`, `docs/*`, and `refactor/*` branches from `development`. Create `hotfix/*` branches from `main`.
 - Branch names are lowercase kebab-case, for example `feature/market-snapshots`.
-- Do not push directly to `main` or `development`.
+- Do not push directly to `main` or `development`. GitHub rulesets enforce this on the server: both branches accept changes only through pull requests with the four CI jobs (`backend`, `frontend`, `mcp-server`, `secrets-scan`) passing, and reject force pushes and deletion.
+- The versioned pre-push hook in `.githooks/` rejects such pushes before they leave your machine. `npm run install:all` turns it on; in a clone where you skip that, run `npm run hooks` (`git config core.hooksPath .githooks`). Never use `git push --no-verify` on this repository.
 
 ## Commits
 
@@ -31,6 +32,12 @@ Follow Conventional Commits: `type(scope): summary`.
 - Keep PRs small and single-purpose. CI must be green.
 - Update tests, documentation, and `CHANGELOG.md` in the same PR.
 - Merge rules: squash into `development`; merge commit from `development` into `main`.
+- The repository allows only squash merges. For a release or hotfix PR into `main` (which accepts only merge commits), enable merge commits for that merge and disable them right after:
+
+  ```bash
+  gh repo edit --enable-merge-commit       # then merge the PR with "Create a merge commit"
+  gh repo edit --enable-merge-commit=false
+  ```
 
 ## Code Style
 

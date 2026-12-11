@@ -48,7 +48,8 @@ None.
 | Topic | Choice |
 |---|---|
 | Branching model | Default (`main` + `development`) |
-| Merge rules | Squash into `development`; merge commit `development` into `main` |
+| Merge rules | Squash into `development`; merge commit `development` into `main`. Enforced by GitHub rulesets `protect-development` (squash or merge) and `protect-main` (merge only); the repository allows only squash merges except during a release merge. |
+| Branch protection | GitHub rulesets on `main` and `development`: pull request required (0 approvals; solo maintainer), required checks `backend`, `frontend`, `mcp-server`, `secrets-scan`; no force push; no deletion; no bypass actors. Plus a local pre-push hook (`.githooks/pre-push`). |
 | Environments | Local / CI / Production (free tier). No pre-production; see §4. |
 | Deployment approval | The owner approves every production deploy. |
 | Languages | Code and technical docs: English. User-facing text: English (`en-US`). |
@@ -67,4 +68,5 @@ None.
 
 | Date | Trigger | Result |
 |---|---|---|
+| 2026-12-11 | Branch protection configured (rulesets and pre-push hook); default branch set to `development` | No change to tier or flags. |
 | 2026-12-11 | Initial profile, written during the standards audit | T2. Flags: `ui-frontend`, `money`, `outbound-integrations`; planned: `database`, `background-jobs`, `deployed`. |

@@ -60,7 +60,7 @@ MCP server ───┘          (validation, rate limit, in-memory cache)
 git clone https://github.com/bit-rec98/cryptocurrencies-tracker.git
 cd cryptocurrencies-tracker
 nvm use
-npm run install:all                  # npm ci in each package
+npm run install:all                  # enables the git hooks, then npm ci in each package
 cp backend/.env.example backend/.env # then adjust values if needed
 ```
 
