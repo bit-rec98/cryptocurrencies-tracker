@@ -1,9 +1,8 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
 @Component({
     selector: 'app-price-badge',
-    imports: [CommonModule],
+    imports: [],
     templateUrl: './price-badge.component.html',
     styleUrl: './price-badge.component.scss'
 })

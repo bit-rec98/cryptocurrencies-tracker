@@ -8,7 +8,6 @@ import {
   ElementRef,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { PriceHistory } from '../../../../core/models/cryptocurrency.model';
 import { CHART_DAYS, ChartDays, CURRENCY_SYMBOLS, Currency } from '../../../../core/config/api.config';
@@ -17,7 +16,7 @@ Chart.register(...registerables);
 
 @Component({
     selector: 'app-price-chart',
-    imports: [CommonModule],
+    imports: [],
     templateUrl: './price-chart.component.html',
     styleUrl: './price-chart.component.scss'
 })
