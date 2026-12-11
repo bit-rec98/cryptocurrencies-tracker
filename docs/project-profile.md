@@ -22,7 +22,7 @@ Explanation of each field: `project-profiles.md` in the engineering standards.
 ### Capability flags
 
 - [ ] `auth`
-- [x] `database`: planned. PostgreSQL stores market snapshots ([ADR-001](architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
+- [x] `database`: PostgreSQL stores market snapshots ([ADR-001](architecture/decisions/ADR-001-postgresql-for-market-snapshots.md), [ADR-002](architecture/decisions/ADR-002-market-snapshot-implementation.md); operations in [`operations/database.md`](operations/database.md)).
 - [x] `ui-frontend`
 - [ ] `public-api`: the API is reachable on the internet, but its only consumers are this project's frontend and MCP server.
 - [ ] `multi-tenant`
@@ -32,7 +32,7 @@ Explanation of each field: `project-profiles.md` in the engineering standards.
 - [x] `outbound-integrations`: CoinGecko REST API.
 - [ ] `third-party-oauth`
 - [ ] `inbound-webhooks`
-- [x] `background-jobs`: planned. A scheduled job collects market snapshots ([ADR-001](architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
+- [x] `background-jobs`: an hourly job, triggered by a GitHub Actions schedule, collects market snapshots ([ADR-002](architecture/decisions/ADR-002-market-snapshot-implementation.md)).
 - [ ] `file-uploads`
 - [ ] `containers`
 - [x] `deployed`: planned. Free-tier hosting ([OQ-001](requirements/open-questions.md)).
@@ -66,6 +66,7 @@ None.
 
 | Date | Trigger | Result |
 |---|---|---|
+| 2026-12-11 | Market snapshots implemented (PostgreSQL, hourly job) | `database` and `background-jobs` move from planned to active. No change to tier. |
 | 2026-12-11 | MCP SDK 1.x and Zod 4 upgrade | Closed the dependency-audit deviation: every package's audit now blocks CI. No change to tier or flags. |
 | 2026-12-11 | Angular 22 upgrade, with frontend lint and unit tests in CI | Closed the frontend CI deviation; the frontend audit now blocks. No change to tier or flags. |
 | 2026-12-11 | Branch protection configured (rulesets and pre-push hook); default branch set to `development` | No change to tier or flags. |

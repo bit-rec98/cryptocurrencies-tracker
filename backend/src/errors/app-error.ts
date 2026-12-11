@@ -35,6 +35,20 @@ export class NotFoundError extends AppError {
   }
 }
 
+/** Missing or wrong credentials. The detail never says which. */
+export class UnauthorizedError extends AppError {
+  constructor() {
+    super(401, 'UNAUTHORIZED', 'Authentication is required.');
+  }
+}
+
+/** A feature that this deployment has not configured (for example, no database). */
+export class FeatureUnavailableError extends AppError {
+  constructor(code: string, detail: string) {
+    super(503, code, detail);
+  }
+}
+
 export class RateLimitedError extends AppError {
   constructor(detail = 'Too many requests. Please try again later.') {
     super(429, 'RATE_LIMITED', detail);

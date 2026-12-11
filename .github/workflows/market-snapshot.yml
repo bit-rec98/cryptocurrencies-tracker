@@ -1,0 +1,40 @@
+# Triggers the backend's market-snapshot job once an hour (ADR-002).
+# Off until the repository variable SNAPSHOT_ENABLED is "true". Also needs:
+#   - variable SNAPSHOT_API_URL: the backend's base URL, for example https://crypto-tracker-api.onrender.com
+#   - secret SNAPSHOT_JOB_TOKEN: the same value as the backend's SNAPSHOT_JOB_TOKEN
+# A failed run is recorded by the backend and shown here as a failed workflow (GitHub emails the
+# owner). To replay it, run this workflow by hand: the job is idempotent per hour.
+
+name: market-snapshot
+
+on:
+  schedule:
+    # Minute 7, away from the top of the hour when GitHub's scheduler is busiest.
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: market-snapshot
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: vars.SNAPSHOT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger the snapshot job
+        env:
+          API_URL: ${{ vars.SNAPSHOT_API_URL }}
+          TOKEN: ${{ secrets.SNAPSHOT_JOB_TOKEN }}
+        # A free-tier backend may be asleep: the first request wakes it, which can take a minute.
+        # curl retries only transient failures (timeouts, 408, 429, 5xx) and honours Retry-After;
+        # a 401 or 400 fails at once.
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 90 --retry 4 --retry-delay 30 --retry-connrefused \
+            --request POST \
+            --header "Authorization: Bearer ${TOKEN}" \
+            "${API_URL%/}/internal/jobs/market-snapshot"

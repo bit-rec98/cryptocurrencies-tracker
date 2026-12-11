@@ -26,5 +26,13 @@ export const createRateLimiters = (options: AppConfig['rateLimit']) => {
       legacyHeaders: false,
       handler: rejectWith('Too many search requests from this client. Please try again later.'),
     }),
+    /** The scheduler calls the job once an hour; this only slows down token guessing. */
+    job: rateLimit({
+      windowMs: options.windowMs,
+      limit: 10,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: rejectWith('Too many job requests. Please try again later.'),
+    }),
   };
 };

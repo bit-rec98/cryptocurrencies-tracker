@@ -5,12 +5,12 @@ Instructions for AI coding agents and an orientation for human contributors. Kee
 ## 1. Project Facts
 
 - **Name and purpose:** Crypto Tracker. It shows cryptocurrency market data from the CoinGecko API through a web UI, an HTTP API, and an MCP server.
-- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` 1.x (`McpServer`, stdio transport), Zod 4, Vitest. Planned: PostgreSQL ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
+- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` 1.x (`McpServer`, stdio transport), Zod 4, Vitest. Database: PostgreSQL 17 through `pg`, SQL migrations in `backend/migrations/` ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md), [ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)).
 - **Repository layout:** three independent npm packages, each with its own lockfile.
   - `backend/`: REST API (`src/`: routes → controllers → services → repositories → CoinGecko).
   - `frontend/`: Angular SPA (`src/app/core`: facade, repository, config; `src/app/features`: pages).
   - `mcp-server/`: MCP tools that call the backend API.
-- **Project profile:** [`docs/project-profile.md`](docs/project-profile.md): tier `T2`; flags `ui-frontend`, `money`, `outbound-integrations` (planned: `database`, `background-jobs`, `deployed`); no overlays.
+- **Project profile:** [`docs/project-profile.md`](docs/project-profile.md): tier `T2`; flags `ui-frontend`, `money`, `outbound-integrations`, `database`, `background-jobs` (planned: `deployed`); no overlays.
 
 ## 2. Engineering Standards
 
@@ -30,6 +30,8 @@ Run from the repository root unless noted. Node 24 is required (`nvm use`).
 | Lint | `npm run lint --prefix <package>` |
 | Type check | `npm run typecheck --prefix <package>` |
 | Test (unit) | `npm test --prefix <package>` |
+| Test (backend integration, real PostgreSQL) | `docker compose up -d`, then `TEST_DATABASE_URL=postgres://crypto:crypto@127.0.0.1:5433/crypto_tracker_test npm run test:integration --prefix backend` |
+| Apply migrations locally | `DATABASE_URL=… npm run migrate:dev --prefix backend` |
 | Build | `npm run build --prefix <package>` |
 | Full local check (run before opening a PR) | `npm run check` |
 
@@ -37,7 +39,9 @@ Run from the repository root unless noted. Node 24 is required (`nvm use`).
 
 - Backend layering: controllers handle HTTP only, services hold the validation and business rules, and repositories are the only code that talks to CoinGecko (through `IHttpClient`).
 - Frontend components read state from `CryptocurrencyFacade`; only the repository calls `HttpClient`.
-- Every amount travels with its currency code. Do not store prices as floating point once the database exists (coding §16).
+- Every amount travels with its currency code. Store amounts as `numeric`, pass them as decimal strings, and never do float arithmetic on them (coding §16).
+- Schema changes only through a new file in `backend/migrations/`; never edit an applied migration. Repositories are the only code that runs SQL, always parameterized.
+- The snapshot job must stay idempotent per hour (coding §15.1); test job and migration changes in `test/integration/`.
 - CoinGecko's free tier is heavily rate-limited: keep the server-side cache, and do not add calls on hot paths without caching.
 - The MCP tools are read-only. Do not add tools with side effects without an ADR.
 - Never commit `.env` files. Keep each package's `.env.example` in sync with its config module.
