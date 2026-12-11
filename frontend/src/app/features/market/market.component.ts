@@ -80,9 +80,4 @@ export class MarketComponent implements OnInit {
   goToPage(page: number): void {
     this.facade.loadMarket(page, this.pagination().limit);
   }
-
-  get totalPages(): number {
-    const p = this.pagination();
-    return Math.ceil(p.total / p.limit) || 1;
-  }
 }
