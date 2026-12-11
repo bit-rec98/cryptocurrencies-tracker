@@ -13,19 +13,18 @@ type SortField = 'market_cap_rank' | 'current_price' | 'price_change_percentage_
 type SortDir = 'asc' | 'desc';
 
 @Component({
-  selector: 'app-market',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    FormsModule,
-    PriceBadgeComponent,
-    LoadingSpinnerComponent,
-    CryptoPricePipe,
-    LargeNumberPipe,
-  ],
-  templateUrl: './market.component.html',
-  styleUrl: './market.component.scss',
+    selector: 'app-market',
+    imports: [
+        CommonModule,
+        RouterLink,
+        FormsModule,
+        PriceBadgeComponent,
+        LoadingSpinnerComponent,
+        CryptoPricePipe,
+        LargeNumberPipe,
+    ],
+    templateUrl: './market.component.html',
+    styleUrl: './market.component.scss'
 })
 export class MarketComponent implements OnInit {
   readonly facade = inject(CryptocurrencyFacade);

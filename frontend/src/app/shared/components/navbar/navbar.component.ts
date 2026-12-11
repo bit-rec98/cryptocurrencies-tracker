@@ -13,11 +13,10 @@ import { SUPPORTED_CURRENCIES, Currency } from '../../../core/config/api.config'
 import { SearchResult } from '../../../core/models/cryptocurrency.model';
 
 @Component({
-  selector: 'app-navbar',
-  standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule],
-  templateUrl: './navbar.component.html',
-  styleUrl: './navbar.component.scss',
+    selector: 'app-navbar',
+    imports: [CommonModule, RouterLink, RouterLinkActive, FormsModule],
+    templateUrl: './navbar.component.html',
+    styleUrl: './navbar.component.scss'
 })
 export class NavbarComponent {
   private readonly facade = inject(CryptocurrencyFacade);

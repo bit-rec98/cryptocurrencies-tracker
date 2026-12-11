@@ -16,11 +16,10 @@ import { CHART_DAYS, ChartDays, CURRENCY_SYMBOLS, Currency } from '../../../../c
 Chart.register(...registerables);
 
 @Component({
-  selector: 'app-price-chart',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './price-chart.component.html',
-  styleUrl: './price-chart.component.scss',
+    selector: 'app-price-chart',
+    imports: [CommonModule],
+    templateUrl: './price-chart.component.html',
+    styleUrl: './price-chart.component.scss'
 })
 export class PriceChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() priceHistory: PriceHistory | null = null;

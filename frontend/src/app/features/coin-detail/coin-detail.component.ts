@@ -10,19 +10,18 @@ import { PriceChartComponent } from './components/price-chart/price-chart.compon
 import { CHART_DAYS, ChartDays } from '../../core/config/api.config';
 
 @Component({
-  selector: 'app-coin-detail',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    PriceBadgeComponent,
-    LoadingSpinnerComponent,
-    CryptoPricePipe,
-    LargeNumberPipe,
-    PriceChartComponent,
-  ],
-  templateUrl: './coin-detail.component.html',
-  styleUrl: './coin-detail.component.scss',
+    selector: 'app-coin-detail',
+    imports: [
+        CommonModule,
+        RouterLink,
+        PriceBadgeComponent,
+        LoadingSpinnerComponent,
+        CryptoPricePipe,
+        LargeNumberPipe,
+        PriceChartComponent,
+    ],
+    templateUrl: './coin-detail.component.html',
+    styleUrl: './coin-detail.component.scss'
 })
 export class CoinDetailComponent implements OnInit, OnDestroy {
   readonly facade = inject(CryptocurrencyFacade);
