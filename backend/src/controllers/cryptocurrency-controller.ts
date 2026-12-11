@@ -1,131 +1,54 @@
-import { Request, Response, NextFunction } from "express";
-import { ICryptocurrencyService } from "../interfaces/icryptocurrency-service";
-import { ApiResponse, PaginatedResponse } from "../models/cryptocurrency";
+import { Request, Response } from 'express';
+import { getValidated } from '../middleware/validations';
+import { ICryptocurrencyService } from '../interfaces/icryptocurrency-service';
+import { ApiResponse, Cryptocurrency, PaginatedResponse } from '../models/cryptocurrency';
 
+interface ListQuery {
+  page: number;
+  limit: number;
+  currency: string;
+}
+
+/** HTTP layer only: reads validated input, calls the service, shapes the response. */
 export class CryptocurrencyController {
-  constructor(private cryptoService: ICryptocurrencyService) {}
+  constructor(private readonly cryptoService: ICryptocurrencyService) {}
 
-  getTopCryptocurrencies = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const page = Number(req.query.page) || 1;
-      const limit = Number(req.query.limit) || 50;
-      const currency = String(req.query.currency || "usd");
+  getTopCryptocurrencies = async (_req: Request, res: Response): Promise<void> => {
+    const { page, limit, currency } = getValidated<ListQuery>(res, 'query');
+    const cryptos = await this.cryptoService.getTopCryptocurrencies(page, limit, currency);
 
-      const cryptos = await this.cryptoService.getTopCryptocurrencies(
-        page,
-        limit,
-        currency
-      );
-
-      const response: PaginatedResponse<typeof cryptos> = {
-        success: true,
-        data: cryptos,
-        pagination: {
-          page,
-          limit,
-          total: cryptos.length, // For a full implementation, you would want to get the total count from the API
-        },
-      };
-
-      res.status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
+    const response: PaginatedResponse<Cryptocurrency[]> = {
+      success: true,
+      data: cryptos,
+      pagination: { page, limit, count: cryptos.length, hasMore: cryptos.length === limit },
+    };
+    res.status(200).json(response);
   };
 
-  getCryptocurrencyById = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const id = req.params.id;
-      const currency = String(req.query.currency || "usd");
-
-      const crypto = await this.cryptoService.getCryptocurrencyDetails(
-        id,
-        currency
-      );
-
-      const response: ApiResponse<typeof crypto> = {
-        success: true,
-        data: crypto,
-      };
-
-      res.status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
+  getCryptocurrencyById = async (_req: Request, res: Response): Promise<void> => {
+    const { id } = getValidated<{ id: string }>(res, 'params');
+    const { currency } = getValidated<{ currency: string }>(res, 'query');
+    const crypto = await this.cryptoService.getCryptocurrencyDetails(id, currency);
+    res.status(200).json(ok(crypto));
   };
 
-  getCryptocurrencyChart = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const id = req.params.id;
-      const days = Number(req.query.days || 7);
-      const currency = String(req.query.currency || "usd");
-
-      const chartData = await this.cryptoService.getCryptocurrencyChart(
-        id,
-        days,
-        currency
-      );
-
-      const response: ApiResponse<typeof chartData> = {
-        success: true,
-        data: chartData,
-      };
-
-      res.status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
+  getCryptocurrencyChart = async (_req: Request, res: Response): Promise<void> => {
+    const { id } = getValidated<{ id: string }>(res, 'params');
+    const { days, currency } = getValidated<{ days: number; currency: string }>(res, 'query');
+    const chartData = await this.cryptoService.getCryptocurrencyChart(id, days, currency);
+    res.status(200).json(ok(chartData));
   };
 
-  searchCryptocurrencies = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const query = String(req.query.q || "");
-
-      const results = await this.cryptoService.searchCryptocurrencies(query);
-
-      const response: ApiResponse<typeof results> = {
-        success: true,
-        data: results,
-      };
-
-      res.status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
+  searchCryptocurrencies = async (_req: Request, res: Response): Promise<void> => {
+    const { q } = getValidated<{ q: string }>(res, 'query');
+    const results = await this.cryptoService.searchCryptocurrencies(q);
+    res.status(200).json(ok(results));
   };
 
-  getTrendingCryptocurrencies = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> => {
-    try {
-      const trending = await this.cryptoService.getTrendingCryptocurrencies();
-
-      const response: ApiResponse<typeof trending> = {
-        success: true,
-        data: trending,
-      };
-
-      res.status(200).json(response);
-    } catch (error) {
-      next(error);
-    }
+  getTrendingCryptocurrencies = async (_req: Request, res: Response): Promise<void> => {
+    const trending = await this.cryptoService.getTrendingCryptocurrencies();
+    res.status(200).json(ok(trending));
   };
 }
+
+const ok = <T>(data: T): ApiResponse<T> => ({ success: true, data });

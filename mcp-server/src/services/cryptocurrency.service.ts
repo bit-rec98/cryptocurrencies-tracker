@@ -52,7 +52,7 @@ export class CryptocurrencyService {
     const params = new URLSearchParams({ currency });
 
     const response = await this.httpClient.get<ApiResponse<CryptocurrencyDetails>>(
-      `/cryptocurrencies/${id}?${params}`
+      `/cryptocurrencies/${encodeURIComponent(id)}?${params}`
     );
 
     // Validate response
@@ -71,7 +71,7 @@ export class CryptocurrencyService {
     });
 
     const response = await this.httpClient.get<ApiResponse<PriceHistory>>(
-      `/cryptocurrencies/${id}/chart?${params}`
+      `/cryptocurrencies/${encodeURIComponent(id)}/chart?${params}`
     );
 
     // Validate response

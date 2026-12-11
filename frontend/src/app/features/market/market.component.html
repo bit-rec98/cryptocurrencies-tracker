@@ -83,7 +83,7 @@
     </div>
 
     <!-- Pagination -->
-    @if (totalPages > 1) {
+    @if (pagination().page > 1 || pagination().hasMore) {
       <div class="pagination">
         <button
           class="btn btn--ghost"
@@ -94,12 +94,12 @@
         </button>
 
         <span class="pagination__info">
-          Page {{ pagination().page }} of {{ totalPages }}
+          Page {{ pagination().page }}
         </span>
 
         <button
           class="btn btn--ghost"
-          [disabled]="pagination().page >= totalPages"
+          [disabled]="!pagination().hasMore"
           (click)="goToPage(pagination().page + 1)"
         >
           Next →

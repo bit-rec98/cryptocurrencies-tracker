@@ -92,15 +92,21 @@ export interface ApiResponse<T> {
 export interface PaginatedResponse<T> {
   success: boolean;
   data: T;
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-  };
+  pagination: Pagination;
 }
 
+/** The API cannot know the total number of coins; `hasMore` is true when the page is full. */
 export interface Pagination {
   page: number;
   limit: number;
-  total: number;
+  count: number;
+  hasMore: boolean;
+}
+
+/** RFC 9457 problem details returned by the API for every error. */
+export interface ApiProblem {
+  status: number;
+  code: string;
+  detail: string;
+  requestId?: string;
 }

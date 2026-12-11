@@ -65,13 +65,19 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
+/**
+ * CoinGecko does not report the total number of coins, so the API cannot return a total.
+ * `hasMore` is true when the page is full, which means another page may exist.
+ */
 export interface PaginatedResponse<T> extends ApiResponse<T> {
-  pagination?: {
+  pagination: {
     page: number;
     limit: number;
-    total: number;
+    count: number;
+    hasMore: boolean;
   };
 }
+
 
 export interface SearchResult {
   id: string;

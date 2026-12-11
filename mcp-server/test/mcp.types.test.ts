@@ -18,6 +18,11 @@ describe('tool argument schemas', () => {
     },
   );
 
+  it.each(['../health', 'bit/coin', 'BTC', '-x', 'a..b'])('rejects the coin id %p', (id) => {
+    expect(GetCryptoDetailsArgsSchema.safeParse({ id }).success).toBe(false);
+    expect(GetCryptoChartArgsSchema.safeParse({ id }).success).toBe(false);
+  });
+
   it('requires a non-empty id for details', () => {
     expect(GetCryptoDetailsArgsSchema.safeParse({}).success).toBe(false);
     expect(GetCryptoDetailsArgsSchema.safeParse({ id: '' }).success).toBe(false);

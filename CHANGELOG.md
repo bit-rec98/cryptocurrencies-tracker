@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Added
 
+- Backend: RFC 9457 problem-details errors with a stable `code` and the request id.
+- Backend: `X-Request-Id` on every response, with the id on every log line; one structured log line per request.
+- Backend: validated configuration that stops startup with a list of every invalid value. New variables: `COINGECKO_TIMEOUT_MS`, `SEARCH_RATE_LIMIT_MAX`, `TRUST_PROXY`, `LOG_LEVEL`, `LOG_FORMAT`, `SHUTDOWN_TIMEOUT_MS`. `CORS_ORIGIN` accepts a comma-separated list.
+- Backend: `/health/live` and `/health/ready` (503 while shutting down); graceful shutdown on `SIGTERM`.
+- Backend: HTTP tests with supertest for validation, errors, rate limits, CORS, and health; tests for the configuration and the upstream error mapping.
+
 - Project profile, `AGENTS.md`, contribution guide, ADR log (ADR-001: PostgreSQL for market snapshots), and open-questions log.
 - CI workflow: lint, type check, tests, build, dependency audit, and secret scan.
 - Unit tests for the backend service rules and coin-detail mapping, and for the MCP tool arguments and handlers.
@@ -15,6 +21,12 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Changed
 
+- **Breaking (API):** errors are `application/problem+json` (`type`, `title`, `status`, `detail`, `instance`, `code`) instead of `{ success: false, message }`. The frontend and the MCP server read `detail`.
+- **Breaking (API):** list pagination is `{ page, limit, count, hasMore }`; `total` is removed because it was only the page size.
+- Backend: search returns at most 25 results, and its query must be 2 to 100 characters long.
+- Backend: logs go to stdout only, as JSON by default (`LOG_FORMAT=pretty` for local use), and sensitive keys are redacted.
+- Backend: `createApp()` is separated from `server.ts`, and each app instance has its own cache.
+
 - The backend imports modules by relative path instead of the `@/` alias, so the compiled server runs with plain `node`.
 - The backend dev server uses `tsx watch` instead of `nodemon` and `ts-node`.
 - The MCP server compiles with `NodeNext` module resolution and tests with Vitest.
@@ -22,11 +34,18 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Removed
 
+- Backend: `morgan` (replaced by the request logger), the unused `src/index.ts`, and the log files written in production.
+
 - About 80 unused or empty frontend files left over from an earlier structure.
 - Unused POST, PUT, and DELETE methods from the backend and MCP HTTP clients.
 - The committed, empty `frontend/.env`.
 
 ### Fixed
+
+- Backend: invalid input (for example `currency=xxx` on the details endpoint) returned 500 instead of 400.
+- Backend: CoinGecko's status code and message were passed straight to clients. Upstream failures now map to 502, 503, or 504 with a generic message, and an unknown coin to 404 `COIN_NOT_FOUND`.
+- Backend: behind a hosting proxy, every client shared one rate-limit bucket (`trust proxy` was not set).
+- Frontend: the market pagination controls never appeared, because `total` equalled the page size.
 
 - `npm run build` in the backend failed on an invalid `ignoreDeprecations` value.
 - The compiled backend crashed on start (`Cannot find module '@/utils/logger'`).
@@ -34,5 +53,8 @@ All notable changes to this project are documented here. The format follows Keep
 - The frontend production build failed its component-style budget.
 
 ### Security
+
+- Coin ids must match CoinGecko's id format and are URL-encoded before reaching CoinGecko, in the backend and in the MCP server, so input cannot change the upstream request path.
+- Unknown query parameters are rejected, the API accepts only `GET`, and request bodies are no longer parsed.
 
 - Applied the non-breaking `npm audit fix` updates in all three packages. The backend's production dependencies have no known vulnerabilities.

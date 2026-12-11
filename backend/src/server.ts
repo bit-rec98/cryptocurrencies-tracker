@@ -1,47 +1,52 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import morgan from 'morgan';
-import { envConfig } from './config/config';
-import { setupRoutes } from './routes/main-routes';
-import { errorHandler, notFoundHandler } from './middleware/error-handler';
-import { apiLimiter } from './middleware/rate-limiter';
-import { logger, morganStream } from './utils/logger';
+import { createApp } from './app';
+import { config } from './config/config';
+import { logger } from './utils/logger';
 
-const app = express();
+const app = createApp({ config });
 
-// Middlewares
-app.use(cors({
-  origin: envConfig.corsOrigin,
-  optionsSuccessStatus: 200
-}));
-app.use(helmet());
-app.use(morgan(envConfig.nodeEnv === 'production' ? 'combined' : 'dev', { stream: morganStream }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const server = app.listen(config.port, () => {
+  logger.info('Server listening', { port: config.port, nodeEnv: config.nodeEnv });
+});
 
-// Rate limiting
-app.use('/api', apiLimiter);
+server.on('error', (error) => {
+  logger.error('Server failed to start', { error: error.message });
+  process.exit(1);
+});
 
-// Routes
-app.use(setupRoutes());
+let shuttingDown = false;
 
-// Health check endpoint
-app.get('/health', (_, res) => {
-  res.status(200).json({
-    status: 'UP',
-    timestamp: new Date().toISOString()
+/** Stops accepting connections, lets in-flight requests finish, then exits. */
+const shutdown = (signal: NodeJS.Signals): void => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  app.locals.shuttingDown = true;
+  logger.info('Shutting down', { signal });
+
+  setTimeout(() => {
+    logger.error('Forced shutdown: connections still open after timeout', { timeoutMs: config.shutdownTimeoutMs });
+    process.exit(1);
+  }, config.shutdownTimeoutMs).unref();
+
+  server.close((error) => {
+    if (error) {
+      logger.error('Error while closing the server', { error: error.message });
+      process.exit(1);
+    }
+    logger.info('Server closed');
+    process.exit(0);
   });
+  server.closeIdleConnections();
+};
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+// The process state is unknown after these; log and exit so the platform restarts it.
+process.on('unhandledRejection', (reason) => {
+  logger.error('Unhandled promise rejection', { reason: reason instanceof Error ? reason.stack : String(reason) });
+  process.exit(1);
 });
-
-// Error handlers
-app.use(notFoundHandler);
-app.use(errorHandler);
-
-// Start server
-const PORT = envConfig.port;
-app.listen(PORT, () => {
-  logger.info(`Server running on port ${PORT} in ${envConfig.nodeEnv} mode`);
+process.on('uncaughtException', (error) => {
+  logger.error('Uncaught exception', { stack: error.stack });
+  process.exit(1);
 });
-
-export default app;

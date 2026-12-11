@@ -22,7 +22,7 @@ export class CryptocurrencyFacade {
   private readonly _cryptocurrencies = signal<Cryptocurrency[]>([]);
   private readonly _marketLoading = signal(false);
   private readonly _marketError = signal<string | null>(null);
-  private readonly _pagination = signal<Pagination>({ page: 1, limit: 50, total: 0 });
+  private readonly _pagination = signal<Pagination>({ page: 1, limit: 50, count: 0, hasMore: false });
   private _lastMarketFetchMs = 0;
   private _lastMarketPage = 0;
   private _lastMarketLimit = 0;
