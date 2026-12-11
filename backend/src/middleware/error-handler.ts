@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import axios from 'axios';
 import { logger } from '../utils/logger';
 
 export interface AppError extends Error {
@@ -6,7 +7,8 @@ export interface AppError extends Error {
   isOperational?: boolean;
 }
 
-export const errorHandler = (err: AppError, req: Request, res: Response, next: NextFunction) => {
+// Express identifies error handlers by their four parameters, so `_next` must stay.
+export const errorHandler = (err: AppError, req: Request, res: Response, _next: NextFunction) => {
   logger.error(`${req.method} ${req.originalUrl} — ${err.message}`, { stack: err.stack, statusCode: err.statusCode });
 
   // Default error
@@ -14,9 +16,9 @@ export const errorHandler = (err: AppError, req: Request, res: Response, next: N
   let message = err.message || 'Internal Server Error';
 
   // Axios/HTTP errors
-  if ((err as any).response) {
-    statusCode = (err as any).response.status || 500;
-    message = (err as any).response.data?.message || message;
+  if (axios.isAxiosError<{ message?: string }>(err) && err.response) {
+    statusCode = err.response.status || 500;
+    message = err.response.data?.message || message;
   }
 
   // Validation errors

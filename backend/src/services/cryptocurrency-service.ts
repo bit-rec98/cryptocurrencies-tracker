@@ -1,11 +1,13 @@
-import { ICryptocurrencyRepository } from "@/interfaces/icryptocurrency-repository";
-import { ICryptocurrencyService } from "@/interfaces/icryptocurrency-service";
+import { ICryptocurrencyRepository } from "../interfaces/icryptocurrency-repository";
+import { ICryptocurrencyService } from "../interfaces/icryptocurrency-service";
 import {
   Cryptocurrency,
   CryptocurrencyDetails,
   PriceHistory,
-} from "@/models/cryptocurrency";
-import { logger } from "@/utils/logger";
+  SearchResult,
+  TrendingResponse,
+} from "../models/cryptocurrency";
+import { logger } from "../utils/logger";
 
 export class CryptocurrencyService implements ICryptocurrencyService {
   constructor(private cryptocurrencyRepository: ICryptocurrencyRepository) {}
@@ -52,7 +54,7 @@ export class CryptocurrencyService implements ICryptocurrencyService {
     return result;
   }
 
-  async searchCryptocurrencies(query: string): Promise<any[]> {
+  async searchCryptocurrencies(query: string): Promise<SearchResult[]> {
     logger.debug("searchCryptocurrencies", { query });
     this.validateSearchQuery(query);
 
@@ -61,7 +63,7 @@ export class CryptocurrencyService implements ICryptocurrencyService {
     return result;
   }
 
-  async getTrendingCryptocurrencies(): Promise<any> {
+  async getTrendingCryptocurrencies(): Promise<TrendingResponse> {
     logger.debug("getTrendingCryptocurrencies");
     const result = await this.cryptocurrencyRepository.getTrendingCryptocurrencies();
     logger.info("Fetched trending cryptocurrencies");
