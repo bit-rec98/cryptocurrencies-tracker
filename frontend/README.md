@@ -1,6 +1,6 @@
 # Crypto Tracker: Frontend
 
-Angular 18 single-page app (standalone components and signals) that shows market data from the backend API. The architecture and routes are in the [root README](../README.md#frontend-routes).
+Angular 22 single-page app (standalone components and signals) that shows market data from the backend API. The architecture and routes are in the [root README](../README.md#frontend-routes).
 
 ## Commands
 
@@ -8,10 +8,12 @@ Angular 18 single-page app (standalone components and signals) that shows market
 |---|---|
 | Development server on <http://localhost:4200> | `npm start` |
 | Production build (to `dist/frontend/browser`) | `npm run build` |
+| Lint (angular-eslint, including template accessibility rules) | `npm run lint` |
 | Type check | `npm run typecheck` |
+| Unit tests (Vitest, through `ng test`) | `npm test` |
 | Everything CI runs | `npm run check` |
 
-The API URL comes from `src/environments/`. Unit tests and lint are added with the planned Angular upgrade.
+The API URL comes from `src/environments/`. Unit tests sit next to the code they test (`*.spec.ts`).
 
 ## Layout
 

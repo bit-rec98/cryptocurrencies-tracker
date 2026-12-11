@@ -48,7 +48,7 @@ Follow Conventional Commits: `type(scope): summary`.
 
 - Backend: Jest, in `backend/test/` (`npm test --prefix backend`).
 - MCP server: Vitest, in `mcp-server/test/` (`npm test --prefix mcp-server`).
-- Frontend: unit tests arrive with the Angular upgrade.
+- Frontend: Vitest through `ng test`, in `*.spec.ts` files next to the code (`npm test --prefix frontend`).
 - Bug fixes include a regression test.
 
 ## Reporting Security Issues

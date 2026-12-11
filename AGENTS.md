@@ -5,7 +5,7 @@ Instructions for AI coding agents and an orientation for human contributors. Kee
 ## 1. Project Facts
 
 - **Name and purpose:** Crypto Tracker. It shows cryptocurrency market data from the CoinGecko API through a web UI, an HTTP API, and an MCP server.
-- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 18 (upgrade planned), Chart.js, RxJS and signals. MCP server: `@modelcontextprotocol/sdk` (stdio transport), Zod, Vitest. Planned: PostgreSQL ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
+- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` (stdio transport), Zod, Vitest. Planned: PostgreSQL ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
 - **Repository layout:** three independent npm packages, each with its own lockfile.
   - `backend/`: REST API (`src/`: routes → controllers → services → repositories → CoinGecko).
   - `frontend/`: Angular SPA (`src/app/core`: facade, repository, config; `src/app/features`: pages).
@@ -27,9 +27,9 @@ Run from the repository root unless noted. Node 24 is required (`nvm use`).
 |---|---|
 | Install | `npm run install:all` |
 | Run locally | `npm run dev --prefix backend` and `npm start --prefix frontend` |
-| Lint | `npm run lint --prefix backend`, `npm run lint --prefix mcp-server` |
+| Lint | `npm run lint --prefix <package>` |
 | Type check | `npm run typecheck --prefix <package>` |
-| Test (unit) | `npm test --prefix backend`, `npm test --prefix mcp-server` |
+| Test (unit) | `npm test --prefix <package>` |
 | Build | `npm run build --prefix <package>` |
 | Full local check (run before opening a PR) | `npm run check` |
 
