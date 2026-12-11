@@ -1,205 +1,145 @@
-# Cryptocurrencies Tracker
+# Crypto Tracker
 
-A full-stack cryptocurrency tracking application built with **Node.js/TypeScript** (backend) and **Angular 18** (frontend), consuming the [CoinGecko API](https://www.coingecko.com/en/api).
+A full-stack cryptocurrency market tracker. An Angular web app and an MCP server (for LLM clients such as Claude Desktop) both read market data through a TypeScript/Express API, which caches and validates calls to the [CoinGecko API](https://www.coingecko.com/en/api).
 
----
+**Status:** in development. It is being prepared as a portfolio project and is not deployed yet.
 
-## Table of Contents
+## Features
 
-- [Overview](#overview)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Prerequisites](#prerequisites)
-- [Environment Setup](#environment-setup)
-- [Running the Application](#running-the-application)
-- [API Reference](#api-reference)
-- [Frontend Routes](#frontend-routes)
-- [Architecture](#architecture)
+**Implemented**
 
----
+- Top cryptocurrencies by market cap, with pagination.
+- Coin detail page with price, market data, links, and a price-history chart (1 day to 1 year).
+- Search by name or symbol, and a list of trending coins.
+- Prices in USD, EUR, GBP, JPY, CAD, AUD, BTC, or ETH.
+- MCP server exposing the same data as five read-only tools.
 
-## Overview
+**Planned** (not yet implemented)
 
-The application allows users to:
+- Market snapshots stored in PostgreSQL by a scheduled job ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
+- Upgrade to a supported Angular release, frontend tests, and lint.
+- Deployment on free-tier hosting ([OQ-001](docs/requirements/open-questions.md)).
 
-- Browse the top cryptocurrencies by market cap
-- View detailed information and price history charts for any coin
-- Search for specific cryptocurrencies
-- Browse trending coins
-- Switch between multiple fiat and crypto currency pairs
+**Known limitations**
 
----
+- Data depends on CoinGecko's free tier, which is rate-limited. The backend caches responses for 30 seconds to 5 minutes, depending on the endpoint.
+- `pagination.total` in the list response is the number of items on the current page, not the total number of coins.
 
-## Tech Stack
+## Technology Stack
 
-| Layer    | Technology                                      |
-|----------|-------------------------------------------------|
-| Backend  | Node.js, Express 5, TypeScript, Axios           |
-| Frontend | Angular 18, Chart.js, RxJS, SCSS                |
-| API      | CoinGecko REST API (free tier compatible)       |
-| Security | Helmet, CORS, express-rate-limit, Joi validation|
+| Area | Technology |
+|---|---|
+| Runtime | Node.js 24 LTS (`.nvmrc`), TypeScript 5.9 |
+| Backend | Express 5, Joi validation, Axios, node-cache, Winston, Helmet, CORS, express-rate-limit |
+| Frontend | Angular 18 (standalone components, signals), RxJS, Chart.js, SCSS |
+| MCP server | `@modelcontextprotocol/sdk` (stdio transport), Zod |
+| Tests | Jest (backend), Vitest (MCP server) |
+| CI | GitHub Actions: lint, type check, tests, build, `npm audit`, gitleaks |
 
----
+## Architecture Overview
 
-## Project Structure
-
-```
-cryptocurrencies-tracker/
-├── backend/                  # Express API
-│   ├── src/
-│   │   ├── config/           # Environment configuration
-│   │   ├── controllers/      # Route handlers
-│   │   ├── interfaces/       # TypeScript contracts
-│   │   ├── middleware/       # Error handler, rate limiter, validation
-│   │   ├── models/           # Data models
-│   │   ├── repositories/     # Data access layer (CoinGecko)
-│   │   ├── routes/           # Express routers
-│   │   ├── services/         # Business logic
-│   │   └── utils/            # HTTP client wrapper
-│   ├── .env                  # Local environment variables (gitignored)
-│   ├── .env.example          # Environment variable reference template
-│   └── package.json
-│
-└── frontend/                 # Angular 18 SPA
-    ├── src/
-    │   ├── app/
-    │   │   ├── core/         # Config, facades, interceptors, repositories
-    │   │   ├── features/     # Home, Market, Coin Detail pages
-    │   │   └── shared/       # Reusable components and pipes
-    │   └── environments/     # Per-environment configuration
-    │       ├── environment.ts          # Development
-    │       └── environment.prod.ts     # Production
-    ├── .env.example          # Frontend environment reference
-    └── package.json
+```text
+Angular SPA ──┐
+              ├──HTTP──► Express API ──► CoinGecko REST API
+MCP server ───┘          (validation, rate limit, in-memory cache)
+(stdio, run locally by an MCP client)
 ```
 
----
+- **Backend:** `routes → controllers → services → repositories → IHttpClient`. Controllers handle HTTP only. Services enforce the validation and business rules. Repositories are the only code that calls CoinGecko, and they cache its responses.
+- **Frontend:** `component → CryptocurrencyFacade (signals) → CryptocurrencyRepository → HttpClient`. Pages are lazy-loaded standalone components. `errorInterceptor` turns HTTP errors into user-facing messages.
+- **MCP server:** each tool validates its arguments with Zod, calls the backend API, and returns the JSON response as text.
 
 ## Prerequisites
 
-- **Node.js** 20 or later
-- **npm** 10 or later
-- **Angular CLI** 18 (`npm install -g @angular/cli@18`)
+- Node.js 24 (`nvm use` reads `.nvmrc`) and npm 11.
+- A CoinGecko API key is optional; the public endpoints work without one.
 
----
-
-## Environment Setup
-
-### Backend
-
-1. Copy the example file and populate your values:
-
-   ```bash
-   cd backend
-   cp .env.example .env
-   ```
-
-2. Edit `backend/.env`:
-
-   | Variable                | Default                              | Description                                    |
-   |-------------------------|--------------------------------------|------------------------------------------------|
-   | `PORT`                  | `3000`                               | Port the Express server listens on             |
-   | `NODE_ENV`              | `development`                        | `development` or `production`                  |
-   | `COINGECKO_API_URL`     | `https://api.coingecko.com/api/v3`   | CoinGecko base URL                             |
-   | `COINGECKO_API_KEY`     | *(empty)*                            | API key — optional for the free tier           |
-   | `CORS_ORIGIN`           | `http://localhost:4200`              | Allowed frontend origin                        |
-   | `RATE_LIMIT_WINDOW_MS`  | `900000`                             | Rate-limit window in ms (default 15 min)       |
-   | `RATE_LIMIT_MAX`        | `100`                                | Max requests per IP per window                 |
-
-### Frontend
-
-The frontend is configured via Angular environment files — no `.env` file is required at runtime.
-
-| File                                  | Used when                          |
-|---------------------------------------|------------------------------------|
-| `src/environments/environment.ts`     | `ng serve` / development build     |
-| `src/environments/environment.prod.ts`| `ng build` / production build      |
-
-Edit `environment.prod.ts` before deploying and set `apiBaseUrl` to your production API URL.
-
----
-
-## Running the Application
-
-### Backend
+## Setup
 
 ```bash
-cd backend
-npm install
-npm run dev        # development (ts-node + nodemon)
-# or
-npm run build && npm start   # compiled production
+git clone https://github.com/bit-rec98/cryptocurrencies-tracker.git
+cd cryptocurrencies-tracker
+nvm use
+npm run install:all                  # npm ci in each package
+cp backend/.env.example backend/.env # then adjust values if needed
 ```
 
-The API will be available at `http://localhost:3000`.
+### Backend configuration (`backend/.env`)
 
-### Frontend
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Port the API listens on |
+| `NODE_ENV` | `development` | `development`, `production`, or `test` |
+| `COINGECKO_API_URL` | `https://api.coingecko.com/api/v3` | CoinGecko base URL |
+| `COINGECKO_API_KEY` | *(empty)* | Optional; sent as `x-cg-api-key` |
+| `CORS_ORIGIN` | `http://localhost:4200` | The only origin allowed to call the API from a browser |
+| `RATE_LIMIT_WINDOW_MS` | `900000` | Rate-limit window (15 minutes) |
+| `RATE_LIMIT_MAX` | `100` | Requests per IP per window on `/api` |
+
+### Frontend configuration
+
+The API URL is compiled into the bundle from `frontend/src/environments/`: `environment.development.ts` for `ng serve`, and `environment.prod.ts` for production builds. Set `apiBaseUrl` in `environment.prod.ts` before deploying.
+
+### MCP server configuration
+
+See [`mcp-server/README.md`](mcp-server/README.md).
+
+## Running
 
 ```bash
-cd frontend
-npm install
-npm start          # ng serve — opens http://localhost:4200
-# or
-npm run build      # production build → dist/frontend/
+npm run dev --prefix backend   # API on http://localhost:3000 (reloads on change)
+npm start --prefix frontend    # web app on http://localhost:4200
 ```
 
----
+Production build of the API: `npm run build --prefix backend && npm start --prefix backend`.
+
+## Testing
+
+```bash
+npm test --prefix backend      # Jest unit tests
+npm test --prefix mcp-server   # Vitest unit tests
+npm run check                  # lint, type check, tests and build for all packages (same as CI)
+```
 
 ## API Reference
 
-All endpoints are prefixed with `/api/v1`.
+Base path `/api/v1/cryptocurrencies`. Successful responses are `{ "success": true, "data": ... }`, and errors are `{ "success": false, "message": "..." }`.
 
-| Method | Endpoint                          | Description                                     |
-|--------|-----------------------------------|-------------------------------------------------|
-| GET    | `/cryptocurrencies`               | Paginated list of top coins by market cap       |
-| GET    | `/cryptocurrencies/trending`      | Currently trending coins                        |
-| GET    | `/cryptocurrencies/search?q=`     | Search coins by name or symbol                  |
-| GET    | `/cryptocurrencies/:id`           | Detailed info for a single coin                 |
-| GET    | `/cryptocurrencies/:id/chart`     | Price history (OHLC) for a coin                 |
-| GET    | `/health`                         | Server health check                             |
+| Method | Path | Query parameters | Description |
+|---|---|---|---|
+| GET | `/` | `page` (≥ 1, default 1), `limit` (1–250, default 50), `currency` | Top coins by market cap; the response adds `pagination` |
+| GET | `/trending` | none | CoinGecko trending coins (`data.coins[].item`) |
+| GET | `/search` | `q` (required, ≥ 2 characters) | Coins matching a name or symbol |
+| GET | `/:id` | `currency` | Details for one coin (CoinGecko id, for example `bitcoin`) |
+| GET | `/:id/chart` | `days` (1, 7, 14, 30, 90, 180, or 365; default 7), `currency` | Price, market-cap, and volume history (`[timestamp_ms, value]` pairs) |
 
-**Common query parameters**
-
-| Parameter  | Type     | Default | Description                     |
-|------------|----------|---------|---------------------------------|
-| `currency` | `string` | `usd`   | Target currency (usd, eur, btc…)|
-| `page`     | `number` | `1`     | Page number                     |
-| `limit`    | `number` | `50`    | Results per page                |
-| `days`     | `number` | `7`     | Chart history window in days    |
-
----
+- `currency` is one of `usd`, `eur`, `btc`, `eth`, `gbp`, `jpy`, `cad`, `aud`; the default is `usd`.
+- `GET /health` (outside the API base path) returns `{ "status": "UP", "timestamp": "..." }`.
+- Rate limits: 100 requests per 15 minutes per IP on `/api`, plus 30 per 15 minutes on `/search`. Over the limit, the API answers `429`.
 
 ## Frontend Routes
 
-| Path         | Component         | Description                     |
-|--------------|-------------------|---------------------------------|
-| `/`          | `HomeComponent`   | Landing page                    |
-| `/market`    | `MarketComponent` | Full market list with pagination|
-| `/coin/:id`  | `CoinDetailComponent` | Coin details and price chart|
+| Path | Page |
+|---|---|
+| `/` | Home: market overview and trending coins |
+| `/market` | Market table with pagination |
+| `/coin/:id` | Coin details and price chart |
 
----
+## Project Structure
 
-## Architecture
+| Path | Responsibility |
+|---|---|
+| `backend/` | Express API ([`backend/README.md`](backend/README.md)) |
+| `frontend/` | Angular web app ([`frontend/README.md`](frontend/README.md)) |
+| `mcp-server/` | MCP server ([`mcp-server/README.md`](mcp-server/README.md)) |
+| `docs/` | Project profile, ADRs, open questions |
+| `.github/` | CI workflow and pull-request template |
 
-### Backend — Clean Architecture
+## Documentation
 
-```
-Request → Router → Middleware (validation, rate-limit)
-       → Controller → Service → Repository → CoinGecko API
-```
+- Project profile: [`docs/project-profile.md`](docs/project-profile.md)
+- Architecture decisions: [`docs/architecture/decisions/`](docs/architecture/decisions/)
+- Open questions: [`docs/requirements/open-questions.md`](docs/requirements/open-questions.md)
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Agents: [`AGENTS.md`](AGENTS.md) · Changes: [`CHANGELOG.md`](CHANGELOG.md)
 
-- **Controller** handles HTTP concerns only.
-- **Service** enforces business rules and validation.
-- **Repository** abstracts the CoinGecko HTTP calls.
-- **IHttpClient** interface decouples Axios from the rest of the code.
-
-### Frontend — Feature-based with Facade pattern
-
-```
-Component → Facade → Repository → HttpClient → Backend API
-```
-
-- **Core** holds shared infrastructure (repositories, services, interfaces).
-- **Features** are lazily loaded Angular standalone components.
-- **Shared** contains reusable UI components and pipes.
-- The `ErrorInterceptor` centrally handles HTTP errors from the API.
+Market data is provided by [CoinGecko](https://www.coingecko.com).
