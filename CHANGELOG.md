@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows Keep
 - ESLint 10 configuration for the backend and the MCP server.
 - `mcp-server/.env.example`, a root `.nvmrc` (Node 24 LTS), and a root `npm run check`.
 - A versioned pre-push hook (`.githooks/pre-push`) that blocks direct pushes to `main` and `development`.
+- Frontend: unit tests (Vitest) for the facade, repository, error interceptor, and pipes; angular-eslint with the template accessibility rules. CI runs both.
+- `.gitattributes`, so text files are stored with LF line endings.
 
 ### Changed
 
@@ -31,6 +33,7 @@ All notable changes to this project are documented here. The format follows Keep
 - The backend dev server uses `tsx watch` instead of `nodemon` and `ts-node`.
 - The MCP server compiles with `NodeNext` module resolution and tests with Vitest.
 - The frontend component-style budget is raised to 6 kB (warning) and 10 kB (error).
+- Frontend: Angular 18 → 22, built with `@angular/build` (esbuild) instead of `@angular-devkit/build-angular`. Components use Angular's default `OnPush` change detection; Karma and Jasmine are replaced by Vitest.
 
 ### Removed
 
@@ -46,6 +49,7 @@ All notable changes to this project are documented here. The format follows Keep
 - Backend: CoinGecko's status code and message were passed straight to clients. Upstream failures now map to 502, 503, or 504 with a generic message, and an unknown coin to 404 `COIN_NOT_FOUND`.
 - Backend: behind a hosting proxy, every client shared one rate-limit bucket (`trust proxy` was not set).
 - Frontend: the market pagination controls never appeared, because `total` equalled the page size.
+- Frontend: after one failed search, the navbar search stopped sending requests until the page was reloaded.
 
 - `npm run build` in the backend failed on an invalid `ignoreDeprecations` value.
 - The compiled backend crashed on start (`Cannot find module '@/utils/logger'`).
@@ -56,5 +60,7 @@ All notable changes to this project are documented here. The format follows Keep
 
 - Coin ids must match CoinGecko's id format and are URL-encoded before reaching CoinGecko, in the backend and in the MCP server, so input cannot change the upstream request path.
 - Unknown query parameters are rejected, the API accepts only `GET`, and request bodies are no longer parsed.
+- Frontend: the coin id from the URL is URL-encoded before it is put in the API path.
+- Frontend: the Angular upgrade removes the high-severity advisories in the frontend's production dependencies; its CI audit now blocks.
 
 - Applied the non-breaking `npm audit fix` updates in all three packages. The backend's production dependencies have no known vulnerabilities.

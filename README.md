@@ -17,7 +17,6 @@ A full-stack cryptocurrency market tracker. An Angular web app and an MCP server
 **Planned** (not yet implemented)
 
 - Market snapshots stored in PostgreSQL by a scheduled job ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md)).
-- Upgrade to a supported Angular release, frontend tests, and lint.
 - Deployment on free-tier hosting ([OQ-001](docs/requirements/open-questions.md)).
 
 **Known limitations**
@@ -31,7 +30,7 @@ A full-stack cryptocurrency market tracker. An Angular web app and an MCP server
 |---|---|
 | Runtime | Node.js 24 LTS (`.nvmrc`), TypeScript 5.9 |
 | Backend | Express 5, Joi validation, Axios, node-cache, Winston (structured JSON logs), Helmet, CORS, express-rate-limit |
-| Frontend | Angular 18 (standalone components, signals), RxJS, Chart.js, SCSS |
+| Frontend | Angular 22 (standalone components, signals), RxJS, Chart.js, SCSS; Vitest and angular-eslint |
 | MCP server | `@modelcontextprotocol/sdk` (stdio transport), Zod |
 | Tests | Jest and supertest (backend), Vitest (MCP server) |
 | CI | GitHub Actions: lint, type check, tests, build, `npm audit`, gitleaks |

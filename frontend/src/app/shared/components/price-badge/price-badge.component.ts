@@ -1,12 +1,10 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
 @Component({
-  selector: 'app-price-badge',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './price-badge.component.html',
-  styleUrl: './price-badge.component.scss',
+    selector: 'app-price-badge',
+    imports: [],
+    templateUrl: './price-badge.component.html',
+    styleUrl: './price-badge.component.scss'
 })
 export class PriceBadgeComponent {
   @Input() value: number | null | undefined = null;

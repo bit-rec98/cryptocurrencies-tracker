@@ -6,9 +6,8 @@ import {
   OnDestroy,
   ViewChild,
   ElementRef,
-  SimpleChanges,
+  SimpleChanges
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import { PriceHistory } from '../../../../core/models/cryptocurrency.model';
 import { CHART_DAYS, ChartDays, CURRENCY_SYMBOLS, Currency } from '../../../../core/config/api.config';
@@ -16,11 +15,10 @@ import { CHART_DAYS, ChartDays, CURRENCY_SYMBOLS, Currency } from '../../../../c
 Chart.register(...registerables);
 
 @Component({
-  selector: 'app-price-chart',
-  standalone: true,
-  imports: [CommonModule],
-  templateUrl: './price-chart.component.html',
-  styleUrl: './price-chart.component.scss',
+    selector: 'app-price-chart',
+    imports: [],
+    templateUrl: './price-chart.component.html',
+    styleUrl: './price-chart.component.scss'
 })
 export class PriceChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() priceHistory: PriceHistory | null = null;

@@ -52,7 +52,7 @@
             <span class="trending-card__name">{{ item.item.name }}</span>
             <span class="trending-card__symbol">{{ item.item.symbol | uppercase }}</span>
           </div>
-          @if (item.item.data?.price_change_percentage_24h?.['usd'] != null) {
+          @if ((item.item.data?.price_change_percentage_24h?.['usd'] ?? null) !== null) {
             <app-price-badge
               [value]="item.item.data!.price_change_percentage_24h!['usd']"
             />

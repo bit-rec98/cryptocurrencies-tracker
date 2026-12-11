@@ -30,7 +30,7 @@ export class CryptocurrencyRepository implements ICryptocurrencyRepository {
 
   getCryptocurrencyById(id: string, currency: Currency): Observable<ApiResponse<CryptocurrencyDetails>> {
     const httpParams = new HttpParams().set('currency', currency);
-    return this.http.get<ApiResponse<CryptocurrencyDetails>>(`${this.baseUrl}/${id}`, { params: httpParams });
+    return this.http.get<ApiResponse<CryptocurrencyDetails>>(`${this.baseUrl}/${encodeURIComponent(id)}`, { params: httpParams });
   }
 
   getCryptocurrencyChart(id: string, days: ChartDays, currency: Currency): Observable<ApiResponse<PriceHistory>> {
@@ -38,7 +38,7 @@ export class CryptocurrencyRepository implements ICryptocurrencyRepository {
       .set('days', days.toString())
       .set('currency', currency);
 
-    return this.http.get<ApiResponse<PriceHistory>>(`${this.baseUrl}/${id}/chart`, { params: httpParams });
+    return this.http.get<ApiResponse<PriceHistory>>(`${this.baseUrl}/${encodeURIComponent(id)}/chart`, { params: httpParams });
   }
 
   searchCryptocurrencies(query: string): Observable<ApiResponse<SearchResult[]>> {

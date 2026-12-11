@@ -8,18 +8,17 @@ import { CryptoPricePipe } from '../../shared/pipes/crypto-price.pipe';
 import { LargeNumberPipe } from '../../shared/pipes/large-number.pipe';
 
 @Component({
-  selector: 'app-home',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    PriceBadgeComponent,
-    LoadingSpinnerComponent,
-    CryptoPricePipe,
-    LargeNumberPipe,
-  ],
-  templateUrl: './home.component.html',
-  styleUrl: './home.component.scss',
+    selector: 'app-home',
+    imports: [
+        CommonModule,
+        RouterLink,
+        PriceBadgeComponent,
+        LoadingSpinnerComponent,
+        CryptoPricePipe,
+        LargeNumberPipe,
+    ],
+    templateUrl: './home.component.html',
+    styleUrl: './home.component.scss'
 })
 export class HomeComponent implements OnInit {
   readonly facade = inject(CryptocurrencyFacade);
