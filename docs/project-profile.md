@@ -35,7 +35,7 @@ Explanation of each field: `project-profiles.md` in the engineering standards.
 - [x] `background-jobs`: an hourly job, triggered by a GitHub Actions schedule, collects market snapshots ([ADR-002](architecture/decisions/ADR-002-market-snapshot-implementation.md)).
 - [ ] `file-uploads`
 - [ ] `containers`
-- [x] `deployed`: planned. Free-tier hosting ([OQ-001](requirements/open-questions.md)).
+- [x] `deployed`: planned; the configuration is ready. Cloudflare Pages, Render, and Neon free tiers ([ADR-004](architecture/decisions/ADR-004-free-tier-hosting.md); operations in [`operations/deployment.md`](operations/deployment.md)).
 - [ ] `ai-llm`: the MCP server exposes read-only tools to an LLM client, but the product itself does not call a model.
 - [ ] `regulated`
 
@@ -66,6 +66,7 @@ None.
 
 | Date | Trigger | Result |
 |---|---|---|
+| 2026-12-14 | Hosts chosen and CoinGecko's terms checked (ADR-003, ADR-004) | `deployed` stays planned until the first deployment. No change to tier or flags. |
 | 2026-12-11 | Market snapshots implemented (PostgreSQL, hourly job) | `database` and `background-jobs` move from planned to active. No change to tier. |
 | 2026-12-11 | MCP SDK 1.x and Zod 4 upgrade | Closed the dependency-audit deviation: every package's audit now blocks CI. No change to tier or flags. |
 | 2026-12-11 | Angular 22 upgrade, with frontend lint and unit tests in CI | Closed the frontend CI deviation; the frontend audit now blocks. No change to tier or flags. |

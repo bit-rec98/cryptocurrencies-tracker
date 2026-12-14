@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. [ADR-003](ADR-003-coingecko-terms.md) replaces the 90-day retention and `SNAPSHOT_RETENTION_DAYS` with a fixed 24-hour limit.
 
 ## Date and Deciders
 

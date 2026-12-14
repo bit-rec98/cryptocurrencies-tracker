@@ -5,7 +5,7 @@ Instructions for AI coding agents and an orientation for human contributors. Kee
 ## 1. Project Facts
 
 - **Name and purpose:** Crypto Tracker. It shows cryptocurrency market data from the CoinGecko API through a web UI, an HTTP API, and an MCP server.
-- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` 1.x (`McpServer`, stdio transport), Zod 4, Vitest. Database: PostgreSQL 17 through `pg`, SQL migrations in `backend/migrations/` ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md), [ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)).
+- **Stack:** Node.js 24 LTS, TypeScript 5.9. Backend: Express 5, Joi, Axios, Winston, Jest. Frontend: Angular 22, Chart.js, RxJS and signals, Vitest, angular-eslint. MCP server: `@modelcontextprotocol/sdk` 1.x (`McpServer`, stdio transport), Zod 4, Vitest. Database: PostgreSQL 17 through `pg`, SQL migrations in `backend/migrations/` ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md), [ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)). Hosting: Cloudflare Pages, Render, Neon ([ADR-004](docs/architecture/decisions/ADR-004-free-tier-hosting.md), [deployment](docs/operations/deployment.md)).
 - **Repository layout:** three independent npm packages, each with its own lockfile.
   - `backend/`: REST API (`src/`: routes → controllers → services → repositories → CoinGecko).
   - `frontend/`: Angular SPA (`src/app/core`: facade, repository, config; `src/app/features`: pages).
@@ -43,6 +43,7 @@ Run from the repository root unless noted. Node 24 is required (`nvm use`).
 - Schema changes only through a new file in `backend/migrations/`; never edit an applied migration. Repositories are the only code that runs SQL, always parameterized.
 - The snapshot job must stay idempotent per hour (coding §15.1); test job and migration changes in `test/integration/`.
 - CoinGecko's free tier is heavily rate-limited: keep the server-side cache, and do not add calls on hot paths without caching.
+- CoinGecko's terms (ADR-003): never store its data for more than 24 hours, and keep "Powered by CoinGecko" visible on every page.
 - The MCP tools are read-only. Do not add tools with side effects without an ADR.
 - Never commit `.env` files. Keep each package's `.env.example` in sync with its config module.
 
@@ -51,7 +52,7 @@ Run from the repository root unless noted. Node 24 is required (`nvm use`).
 - Architecture decisions: [`docs/architecture/decisions/`](docs/architecture/decisions/)
 - Open questions: [`docs/requirements/open-questions.md`](docs/requirements/open-questions.md)
 - API contract: the "API Reference" section of [`README.md`](README.md#api-reference) (an OpenAPI document is planned)
-- Configuration reference: `backend/.env.example`, `mcp-server/.env.example`, and `frontend/src/environments/`
+- Configuration reference: `backend/.env.example`, `mcp-server/.env.example`, `frontend/src/environments/`, and `render.yaml`
 - Documents kept outside the repository: the standards audit of 2026-12-11 (owner).
 
 ## 6. Workflow and Approvals

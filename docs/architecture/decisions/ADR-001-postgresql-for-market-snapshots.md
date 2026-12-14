@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. Its assumptions were checked in [ADR-003](ADR-003-coingecko-terms.md) (CoinGecko allows storage for 24 hours only) and [ADR-004](ADR-004-free-tier-hosting.md) (Neon).
 
 ## Date and Deciders
 
