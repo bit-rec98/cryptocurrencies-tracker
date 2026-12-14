@@ -16,7 +16,7 @@ const EnvSchema = z.object({
     .string()
     .min(1)
     .default(
-      'Read-only cryptocurrency market data from CoinGecko, through the Crypto Tracker API. ' +
+      'Read-only cryptocurrency market data from CoinGecko, through the Crypto Tracker API. Data powered by CoinGecko (https://www.coingecko.com): credit it when showing the data. ' +
         'Prices are in the requested currency (default usd). Use search_cryptocurrencies to find a coin id before asking for details or a chart.',
     ),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),

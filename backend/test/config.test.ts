@@ -46,7 +46,7 @@ describe('loadConfig', () => {
     it('leaves the feature off by default', () => {
       expect(loadConfig({})).toMatchObject({
         database: { url: undefined, migrationUrl: undefined, poolMax: 5 },
-        snapshots: { jobToken: undefined, coinLimit: 100, retentionDays: 90 },
+        snapshots: { jobToken: undefined, coinLimit: 100 },
       });
     });
 
@@ -56,10 +56,9 @@ describe('loadConfig', () => {
         DATABASE_MIGRATION_URL: 'postgres://owner:secret@db.example/crypto?sslmode=require',
         SNAPSHOT_JOB_TOKEN: TOKEN,
         SNAPSHOT_COIN_LIMIT: '50',
-        SNAPSHOT_RETENTION_DAYS: '30',
       });
       expect(config.database.url).toBe('postgresql://app:secret@db.example/crypto?sslmode=require');
-      expect(config.snapshots).toEqual({ jobToken: TOKEN, coinLimit: 50, retentionDays: 30 });
+      expect(config.snapshots).toEqual({ jobToken: TOKEN, coinLimit: 50 });
     });
 
     it.each([

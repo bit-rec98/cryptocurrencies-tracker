@@ -3,6 +3,8 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { UpstreamError } from '../../src/errors/app-error';
+import { SnapshotRepository } from '../../src/repositories/snapshot-repository';
+import { purgeExpiredSnapshots } from '../../src/services/snapshot-service';
 import { coin } from '../fixtures';
 import { createFakeCoinGecko, testConfig } from '../helpers/test-app';
 import { createTestDatabase } from './db';
@@ -25,7 +27,7 @@ describe('market snapshots (PostgreSQL)', () => {
   const buildApp = () => {
     coinGecko = createFakeCoinGecko();
     app = createApp({
-      config: testConfig({ DATABASE_URL: 'postgres://unused/test', SNAPSHOT_JOB_TOKEN: TOKEN, SNAPSHOT_COIN_LIMIT: '3', SNAPSHOT_RETENTION_DAYS: '30' }),
+      config: testConfig({ DATABASE_URL: 'postgres://unused/test', SNAPSHOT_JOB_TOKEN: TOKEN, SNAPSHOT_COIN_LIMIT: '3' }),
       httpClient: coinGecko.client,
       pool,
       clock: () => now,
@@ -170,26 +172,47 @@ describe('market snapshots (PostgreSQL)', () => {
     ]);
   });
 
-  it('deletes runs older than the retention period, with their snapshots', async () => {
-    let res: request.Response | undefined;
-    for (const at of ['2026-11-01T10:00:00Z', '2026-11-11T10:00:00Z', '2026-12-11T10:15:00Z']) {
-      // 40 days, then exactly 30 days, before the last capture: only the first is past retention.
+  describe('24-hour storage limit (ADR-003)', () => {
+    const captureAt = async (at: string, respond: () => unknown = () => [coin()]) => {
       now = new Date(at);
       buildApp();
-      coinGecko.on('/coins/markets', () => [coin()]);
-      res = await capture();
-    }
+      coinGecko.on('/coins/markets', respond);
+      return capture();
+    };
+    const slots = async () =>
+      (await pool.query('SELECT slot_start FROM snapshot_run ORDER BY slot_start')).rows.map((row) => row.slot_start.toISOString());
 
-    expect(res?.body.data.deletedRuns).toBe(1);
-    const { rows } = await pool.query('SELECT slot_start FROM snapshot_run ORDER BY slot_start');
-    expect(rows.map((row) => row.slot_start.toISOString())).toEqual(['2026-11-11T10:00:00.000Z', '2026-12-11T10:00:00.000Z']);
-    expect(await count('market_snapshot')).toBe(2);
+    it('deletes slots before they are 24 hours old, with their snapshots', async () => {
+      await captureAt('2026-12-10T10:07:00Z');
+      await captureAt('2026-12-10T11:07:00Z');
+
+      const res = await captureAt('2026-12-11T09:07:00Z');
+
+      expect(res.body.data.deletedRuns).toBe(1);
+      expect(await slots()).toEqual(['2026-12-10T11:00:00.000Z', '2026-12-11T09:00:00.000Z']);
+      expect(await count('market_snapshot')).toBe(2);
+    });
+
+    it('deletes expired data even when the capture fails', async () => {
+      await captureAt('2026-12-09T10:07:00Z');
+
+      const res = await captureAt('2026-12-11T10:07:00Z', () => []);
+
+      expect(res.status).toBe(502);
+      expect(await count('market_snapshot')).toBe(0);
+    });
+
+    it('deletes expired data at startup, without a capture', async () => {
+      await captureAt('2026-12-09T10:07:00Z');
+      expect(await purgeExpiredSnapshots(new SnapshotRepository(pool), NOW)).toBe(1);
+      expect(await count('market_snapshot')).toBe(0);
+    });
   });
 
   describe('GET /api/v1/cryptocurrencies/:id/snapshots', () => {
     beforeEach(async () => {
       let price = 100;
-      for (const at of ['2026-12-03T10:00:00Z', '2026-12-10T09:00:00Z', '2026-12-11T10:00:00Z']) {
+      for (const at of ['2026-12-10T12:00:00Z', '2026-12-11T09:00:00Z', '2026-12-11T10:00:00Z']) {
         now = new Date(at);
         price += 0.5;
         buildApp();
@@ -199,25 +222,26 @@ describe('market snapshots (PostgreSQL)', () => {
       now = new Date('2026-12-11T10:30:00Z');
     });
 
-    it('returns the last 7 days by default, oldest first, as decimal strings in USD', async () => {
+    it('returns the last 24 hours by default, oldest first, as decimal strings in USD', async () => {
       const res = await request(app).get('/api/v1/cryptocurrencies/bitcoin/snapshots');
 
       expect(res.status).toBe(200);
       expect(res.body.data).toMatchObject({
         coinId: 'bitcoin',
         currency: 'USD',
-        from: '2026-12-04T10:30:00.000Z',
+        from: '2026-12-10T10:30:00.000Z',
         to: '2026-12-11T10:30:00.000Z',
       });
       expect(res.body.data.snapshots).toEqual([
-        { capturedAt: '2026-12-10T09:00:00.000Z', price: '101', marketCap: '1270000000000', totalVolume: '31000000000', marketCapRank: 1 },
+        { capturedAt: '2026-12-10T12:00:00.000Z', price: '100.5', marketCap: '1270000000000', totalVolume: '31000000000', marketCapRank: 1 },
+        { capturedAt: '2026-12-11T09:00:00.000Z', price: '101', marketCap: '1270000000000', totalVolume: '31000000000', marketCapRank: 1 },
         { capturedAt: '2026-12-11T10:00:00.000Z', price: '101.5', marketCap: '1270000000000', totalVolume: '31000000000', marketCapRank: 1 },
       ]);
     });
 
-    it('honours days', async () => {
-      const res = await request(app).get('/api/v1/cryptocurrencies/bitcoin/snapshots?days=30');
-      expect(res.body.data.snapshots.map((s: { price: string }) => s.price)).toEqual(['100.5', '101', '101.5']);
+    it('honours hours', async () => {
+      const res = await request(app).get('/api/v1/cryptocurrencies/bitcoin/snapshots?hours=2');
+      expect(res.body.data.snapshots.map((s: { price: string }) => s.price)).toEqual(['101', '101.5']);
     });
 
     it('returns an empty list for a coin without snapshots', async () => {
@@ -226,7 +250,7 @@ describe('market snapshots (PostgreSQL)', () => {
       expect(res.body.data.snapshots).toEqual([]);
     });
 
-    it.each(['days=0', 'days=91', 'days=abc', 'currency=eur'])('rejects %s', async (query) => {
+    it.each(['hours=0', 'hours=25', 'hours=abc', 'days=7', 'currency=eur'])('rejects %s', async (query) => {
       const res = await request(app).get(`/api/v1/cryptocurrencies/bitcoin/snapshots?${query}`);
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('VALIDATION_ERROR');

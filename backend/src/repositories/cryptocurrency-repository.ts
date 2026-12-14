@@ -12,13 +12,16 @@ import {
 } from '../models/cryptocurrency';
 import { logger } from '../utils/logger';
 
-/** Cache lifetimes in seconds. They keep the shared CoinGecko free-tier quota in check. */
+/**
+ * Cache lifetimes in seconds. The CoinGecko Demo plan allows 10,000 calls a month (about 330 a
+ * day), so every visitor within these windows shares one upstream call.
+ */
 const TTL = {
-  trending: 60,
-  list: 60,
-  details: 30,
-  chart: 300,
-  search: 30,
+  trending: 600,
+  list: 300,
+  details: 300,
+  chart: 900,
+  search: 600,
 };
 
 export class CryptocurrencyRepository implements ICryptocurrencyRepository {

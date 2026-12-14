@@ -35,7 +35,6 @@ export interface AppConfig {
     /** Bearer token for POST /internal/jobs/market-snapshot; the endpoint is off without it. */
     jobToken?: string;
     coinLimit: number;
-    retentionDays: number;
   };
 }
 
@@ -92,9 +91,8 @@ const envSchema = Joi.object({
     .min(32)
     .pattern(/^[A-Za-z0-9._~+/=-]+$/)
     .optional()
-    .messages({ 'string.pattern.base': '"SNAPSHOT_JOB_TOKEN" may contain only token characters (for example the output of `openssl rand -base64 48`)' }),
+    .messages({ 'string.pattern.base': '"SNAPSHOT_JOB_TOKEN" may contain only token characters (for example the output of `openssl rand -hex 32`)' }),
   SNAPSHOT_COIN_LIMIT: Joi.number().integer().min(1).max(250).default(100),
-  SNAPSHOT_RETENTION_DAYS: Joi.number().integer().min(1).max(365).default(90),
 })
   .unknown(true)
   .custom((env: Record<string, unknown>, helpers) => {
@@ -135,7 +133,6 @@ export const loadConfig = (env: NodeJS.ProcessEnv): AppConfig => {
     snapshots: {
       jobToken: value.SNAPSHOT_JOB_TOKEN || undefined,
       coinLimit: value.SNAPSHOT_COIN_LIMIT,
-      retentionDays: value.SNAPSHOT_RETENTION_DAYS,
     },
   };
 };

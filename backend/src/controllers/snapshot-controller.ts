@@ -13,7 +13,7 @@ export class SnapshotController {
 
   history = async (_req: Request, res: Response): Promise<void> => {
     const { id } = getValidated<{ id: string }>(res, 'params');
-    const { days } = getValidated<{ days: number }>(res, 'query');
-    res.status(200).json({ success: true, data: await this.service.history(id, days) });
+    const { hours } = getValidated<{ hours: number }>(res, 'query');
+    res.status(200).json({ success: true, data: await this.service.history(id, hours) });
   };
 }

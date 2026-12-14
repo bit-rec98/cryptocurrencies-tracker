@@ -48,6 +48,7 @@ describe('MCP tools over the protocol', () => {
   it('sends the server instructions to the client', async () => {
     const { client } = await setup({});
     expect(client.getInstructions()).toMatch(/read-only cryptocurrency market data/i);
+    expect(client.getInstructions()).toContain('powered by CoinGecko');
   });
 
   it('applies defaults and returns the backend response as JSON text', async () => {

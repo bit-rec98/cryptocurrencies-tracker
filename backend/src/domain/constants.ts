@@ -16,9 +16,13 @@ export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 100;
 export const SEARCH_MAX_RESULTS = 25;
 
-/** Stored snapshot history (ADR-002): the API serves up to 90 days, 7 by default. */
-export const SNAPSHOT_HISTORY_MAX_DAYS = 90;
-export const DEFAULT_SNAPSHOT_DAYS = 7;
+/**
+ * CoinGecko's API terms (clause 6.1) require stored data to be refreshed at least every 24 hours.
+ * A constant, not a setting: keeping data longer needs CoinGecko's written permission (ADR-003).
+ */
+export const SNAPSHOT_HISTORY_MAX_HOURS = 24;
+/** The purge runs about once an hour, so it removes slots one hour early to stay within the limit. */
+export const SNAPSHOT_PURGE_AFTER_HOURS = SNAPSHOT_HISTORY_MAX_HOURS - 1;
 
 /**
  * CoinGecko coin ids: lowercase letters and digits, with single `-`, `_` or `.` separators
