@@ -1,0 +1,31 @@
+import { Cryptocurrency } from '../src/models/cryptocurrency';
+
+/** A CoinGecko /coins/markets item. */
+export const coin = (overrides: Partial<Cryptocurrency> = {}): Cryptocurrency => ({
+  id: 'bitcoin',
+  symbol: 'btc',
+  name: 'Bitcoin',
+  image: 'https://example.test/btc.png',
+  current_price: 64250.5,
+  market_cap: 1_270_000_000_000,
+  market_cap_rank: 1,
+  fully_diluted_valuation: null,
+  total_volume: 31_000_000_000,
+  high_24h: 64900,
+  low_24h: 63100,
+  price_change_24h: 760,
+  price_change_percentage_24h: 1.2,
+  market_cap_change_24h: 0,
+  market_cap_change_percentage_24h: 0,
+  circulating_supply: 19_800_000,
+  total_supply: 21_000_000,
+  max_supply: 21_000_000,
+  ath: 73000,
+  ath_change_percentage: -12,
+  ath_date: '2024-03-14T07:10:36.635Z',
+  atl: 67.81,
+  atl_change_percentage: 94000,
+  atl_date: '2013-07-06T00:00:00.000Z',
+  last_updated: '2026-12-11T10:00:00.000Z',
+  ...overrides,
+});
