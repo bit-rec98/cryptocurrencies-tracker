@@ -1,7 +1,7 @@
 import { AppError, UpstreamError, ValidationError } from '../errors/app-error';
 import { ICryptocurrencyRepository } from '../interfaces/icryptocurrency-repository';
 import { ISnapshotRepository } from '../interfaces/isnapshot-repository';
-import { SNAPSHOT_HISTORY_MAX_DAYS, isValidCoinId } from '../domain/constants';
+import { SNAPSHOT_HISTORY_MAX_HOURS, SNAPSHOT_PURGE_AFTER_HOURS, isValidCoinId } from '../domain/constants';
 import { Cryptocurrency } from '../models/cryptocurrency';
 import { CaptureResult, SnapshotHistory, SnapshotInput } from '../models/snapshot';
 import { logger } from '../utils/logger';
@@ -10,11 +10,9 @@ import { logger } from '../utils/logger';
 export const SNAPSHOT_CURRENCY = 'USD';
 
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 
 export interface SnapshotOptions {
   coinLimit: number;
-  retentionDays: number;
 }
 
 /**
@@ -45,6 +43,13 @@ const toSnapshotInput = (coin: Cryptocurrency): SnapshotInput | null => {
   };
 };
 
+/**
+ * Deletes the runs that reached the storage limit, with their snapshots. Called before every
+ * capture and when the server starts, in case the schedule stopped for a while.
+ */
+export const purgeExpiredSnapshots = (snapshots: ISnapshotRepository, now: Date): Promise<number> =>
+  snapshots.deleteRunsBefore(new Date(now.getTime() - SNAPSHOT_PURGE_AFTER_HOURS * HOUR_MS));
+
 export class SnapshotService {
   constructor(
     private readonly snapshots: ISnapshotRepository,
@@ -61,6 +66,9 @@ export class SnapshotService {
   async capture(): Promise<CaptureResult> {
     const slot = hourSlot(this.clock());
     const base = { slot: slot.toISOString(), currency: SNAPSHOT_CURRENCY };
+
+    // First, so that expired data goes even when the capture is skipped or fails.
+    const deletedRuns = await purgeExpiredSnapshots(this.snapshots, this.clock());
 
     if (await this.snapshots.hasSucceededRun(slot, SNAPSHOT_CURRENCY)) {
       return { ...base, status: 'skipped', reason: 'already-captured' };
@@ -88,8 +96,6 @@ export class SnapshotService {
       return { ...base, status: 'skipped', reason: 'already-captured' };
     }
 
-    const cutoff = new Date(slot.getTime() - this.options.retentionDays * DAY_MS);
-    const deletedRuns = await this.snapshots.deleteRunsBefore(cutoff);
     const result: CaptureResult = {
       ...base,
       status: 'captured',
@@ -101,16 +107,16 @@ export class SnapshotService {
     return result;
   }
 
-  /** The stored snapshots of one coin over the last `days` days, oldest first. */
-  async history(coinId: string, days: number): Promise<SnapshotHistory> {
+  /** The stored snapshots of one coin over the last `hours` hours, oldest first. */
+  async history(coinId: string, hours: number): Promise<SnapshotHistory> {
     if (!isValidCoinId(coinId)) {
       throw new ValidationError('The coin id is not valid.');
     }
-    if (!Number.isInteger(days) || days < 1 || days > SNAPSHOT_HISTORY_MAX_DAYS) {
-      throw new ValidationError(`"days" must be between 1 and ${SNAPSHOT_HISTORY_MAX_DAYS}.`);
+    if (!Number.isInteger(hours) || hours < 1 || hours > SNAPSHOT_HISTORY_MAX_HOURS) {
+      throw new ValidationError(`"hours" must be between 1 and ${SNAPSHOT_HISTORY_MAX_HOURS}.`);
     }
     const to = this.clock();
-    const from = new Date(to.getTime() - days * DAY_MS);
+    const from = new Date(to.getTime() - hours * HOUR_MS);
     const snapshots = await this.snapshots.listForCoin(coinId, SNAPSHOT_CURRENCY, from, to);
     return { coinId, currency: SNAPSHOT_CURRENCY, from: from.toISOString(), to: to.toISOString(), snapshots };
   }

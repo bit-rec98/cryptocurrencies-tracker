@@ -1,6 +1,6 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, effect, inject, input, OnDestroy, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CryptocurrencyFacade } from '../../core/facades/cryptocurrency.facade';
 import { PriceBadgeComponent } from '../../shared/components/price-badge/price-badge.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
@@ -23,9 +23,11 @@ import { CHART_DAYS, ChartDays } from '../../core/config/api.config';
     templateUrl: './coin-detail.component.html',
     styleUrl: './coin-detail.component.scss'
 })
-export class CoinDetailComponent implements OnInit, OnDestroy {
+export class CoinDetailComponent implements OnDestroy {
   readonly facade = inject(CryptocurrencyFacade);
-  private readonly route = inject(ActivatedRoute);
+
+  /** The `:id` route parameter (withComponentInputBinding). */
+  readonly id = input.required<string>();
 
   readonly coin = this.facade.selectedCoin;
   readonly loading = this.facade.detailLoading;
@@ -38,10 +40,21 @@ export class CoinDetailComponent implements OnInit, OnDestroy {
 
   descriptionExpanded = false;
 
-  ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id')!;
-    this.facade.loadCoinDetails(id);
-    this.facade.loadCoinChart(id, 7);
+  private loadedId?: string;
+
+  constructor() {
+    // Also runs when the currency changes, and when the search opens another coin: the router
+    // then reuses this component and only changes `id`.
+    effect(() => {
+      const id = this.id();
+      this.currency();
+      untracked(() => {
+        const days = id === this.loadedId ? this.selectedDays() : 7;
+        this.loadedId = id;
+        this.facade.loadCoinDetails(id);
+        this.facade.loadCoinChart(id, days);
+      });
+    });
   }
 
   ngOnDestroy(): void {
@@ -49,8 +62,7 @@ export class CoinDetailComponent implements OnInit, OnDestroy {
   }
 
   changeChartRange(days: ChartDays): void {
-    const id = this.route.snapshot.paramMap.get('id')!;
-    this.facade.loadCoinChart(id, days);
+    this.facade.loadCoinChart(this.id(), days);
   }
 
   get descriptionText(): string {

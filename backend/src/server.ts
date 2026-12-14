@@ -1,6 +1,8 @@
 import { createApp } from './app';
 import { config } from './config/config';
 import { createPool } from './db/pool';
+import { SnapshotRepository } from './repositories/snapshot-repository';
+import { purgeExpiredSnapshots } from './services/snapshot-service';
 import { logger } from './utils/logger';
 
 const pool = config.database.url
@@ -11,6 +13,16 @@ if (!pool) {
 }
 
 const app = createApp({ config, pool });
+
+if (pool) {
+  // The schedule may have been off while the server was down or asleep.
+  purgeExpiredSnapshots(new SnapshotRepository(pool), new Date()).catch((error: Error) =>
+    logger.warn('Could not purge expired snapshots at startup', { error: error.message }),
+  );
+}
+if (config.nodeEnv === 'production' && !config.coinGecko.apiKey) {
+  logger.warn('COINGECKO_API_KEY is not set: keyless access is limited to a few calls a minute');
+}
 
 const server = app.listen(config.port, () => {
   logger.info('Server listening', { port: config.port, nodeEnv: config.nodeEnv });

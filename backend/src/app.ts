@@ -19,6 +19,9 @@ import { CryptocurrencyService } from './services/cryptocurrency-service';
 import { SnapshotService } from './services/snapshot-service';
 import { HttpClient } from './utils/http-client';
 
+/** Demo-plan key header. Paid plans use another header and another host (pro-api.coingecko.com). */
+const COINGECKO_KEY_HEADER = 'x-cg-demo-api-key';
+
 export interface AppDependencies {
   config: AppConfig;
   /** Overrides the CoinGecko client, for tests. */
@@ -48,7 +51,7 @@ export const createApp = ({ config, httpClient, pool, clock }: AppDependencies):
     httpClient ??
     new HttpClient(config.coinGecko.apiUrl, {
       timeout: config.coinGecko.timeoutMs,
-      headers: config.coinGecko.apiKey ? { 'x-cg-api-key': config.coinGecko.apiKey } : {},
+      headers: config.coinGecko.apiKey ? { [COINGECKO_KEY_HEADER]: config.coinGecko.apiKey } : {},
     });
   const marketRepository = new CryptocurrencyRepository(coinGeckoClient);
   const controller = new CryptocurrencyController(new CryptocurrencyService(marketRepository));

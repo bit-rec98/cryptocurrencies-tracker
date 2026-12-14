@@ -1,4 +1,21 @@
 <app-navbar />
+<!-- Attribution required by CoinGecko's API terms, clause 4.1.3 (ADR-003): keep it prominent, on every page. -->
+<p class="attribution">
+  <a
+    href="https://www.coingecko.com?utm_source=crypto-tracker&utm_medium=referral"
+    target="_blank"
+    rel="noopener"
+    >Powered by CoinGecko</a
+  >
+</p>
+<!-- Always in the DOM, so that screen readers announce the message when it appears. -->
+<div role="status">
+  @if (wakingUp()) {
+    <p class="server-notice">
+      The server is waking up. It sleeps when nobody is using it, so this can take about a minute.
+    </p>
+  }
+</div>
 <main class="app-main">
   <router-outlet />
 </main>

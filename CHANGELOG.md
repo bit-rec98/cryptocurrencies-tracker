@@ -6,8 +6,12 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Added
 
-- Backend: hourly market snapshots of the top 100 coins in USD, stored in PostgreSQL as exact decimals with the currency code ([ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)). The capture is idempotent per hour, records failed runs, and deletes snapshots after 90 days.
-- Backend: `GET /api/v1/cryptocurrencies/:id/snapshots?days=` (1–90) returns the stored history; `POST /internal/jobs/market-snapshot`, protected by a bearer token, runs the capture.
+- Deployment configuration for Cloudflare Pages, Render, and Neon ([ADR-004](docs/architecture/decisions/ADR-004-free-tier-hosting.md)): `render.yaml`, `npm run build:pages` (API address and security headers, including a Content-Security-Policy), `backend/scripts/create-app-role.sql`, and `docs/operations/deployment.md`.
+- "Powered by CoinGecko" on every page, as CoinGecko's terms require ([ADR-003](docs/architecture/decisions/ADR-003-coingecko-terms.md)).
+- Frontend: a notice when the server is waking up, and an error message with a retry button for the home page's market table.
+- MIT license.
+- Backend: hourly market snapshots of the top 100 coins in USD, stored in PostgreSQL as exact decimals with the currency code ([ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)). The capture is idempotent per hour, records failed runs, and keeps snapshots for at most 24 hours, the limit in CoinGecko's terms.
+- Backend: `GET /api/v1/cryptocurrencies/:id/snapshots?hours=` (1–24) returns the stored history; `POST /internal/jobs/market-snapshot`, protected by a bearer token, runs the capture.
 - Backend: versioned SQL migrations with a checksum-checking runner (`npm run migrate`), and integration tests against PostgreSQL 17 in CI.
 - `.github/workflows/market-snapshot.yml` triggers the job hourly once enabled; `compose.yaml` runs PostgreSQL locally; `docs/operations/database.md` covers roles, migrations, the job, and backups.
 - Backend: RFC 9457 problem-details errors with a stable `code` and the request id.
@@ -29,6 +33,8 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Changed
 
+- Backend: CoinGecko responses are cached for 5 to 15 minutes (before: 30 seconds to 5 minutes), to stay within the Demo plan's monthly quota.
+- MCP server: the instructions sent to the client credit CoinGecko.
 - Backend: the CoinGecko market model marks the fields that CoinGecko returns as `null` (rank, 24 h change, range) as nullable.
 - **Breaking (API):** errors are `application/problem+json` (`type`, `title`, `status`, `detail`, `instance`, `code`) instead of `{ success: false, message }`. The frontend and the MCP server read `detail`.
 - **Breaking (API):** list pagination is `{ page, limit, count, hasMore }`; `total` is removed because it was only the page size.
@@ -54,6 +60,11 @@ All notable changes to this project are documented here. The format follows Keep
 
 ### Fixed
 
+- Backend: the CoinGecko key was sent in a header that CoinGecko does not read; it is now `x-cg-demo-api-key`.
+- Frontend: changing the currency changed only the symbol, so the old amounts were shown as if they were in the new currency. The pages now load the amounts again.
+- Frontend: market caps and volumes always showed `$`, whatever the currency.
+- Frontend: searching for a coin from another coin's page changed the address but not the page.
+- Frontend: a slow response for an earlier page, coin, or currency could replace newer data.
 - Backend: invalid input (for example `currency=xxx` on the details endpoint) returned 500 instead of 400.
 - Backend: CoinGecko's status code and message were passed straight to clients. Upstream failures now map to 502, 503, or 504 with a generic message, and an unknown coin to 404 `COIN_NOT_FOUND`.
 - Backend: behind a hosting proxy, every client shared one rate-limit bucket (`trust proxy` was not set).

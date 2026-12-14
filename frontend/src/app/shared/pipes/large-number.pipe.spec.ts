@@ -19,4 +19,10 @@ describe('LargeNumberPipe', () => {
   it('honours the decimals argument', () => {
     expect(pipe.transform(1_234_567, 0)).toBe('1M');
   });
+
+  it('adds the symbol of the currency, for amounts only', () => {
+    expect(new LargeNumberPipe().transform(1_500_000, 2, 'eur')).toBe('€1.50M');
+    expect(new LargeNumberPipe().transform(1_500_000, 2)).toBe('1.50M');
+    expect(new LargeNumberPipe().transform(null, 2, 'eur')).toBe('—');
+  });
 });

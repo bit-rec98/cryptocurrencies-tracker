@@ -107,3 +107,12 @@ img {
 /* ── Number formatting ───────────────────────────────────────── */
 .positive { color: var(--positive); }
 .negative { color: var(--negative); }
+
+/* ── Error state ─────────────────────────────────────────────── */
+.error-state {
+  text-align: center;
+  padding: 4rem 1.5rem;
+  color: var(--text-secondary);
+
+  p { margin-bottom: 1.5rem; }
+}

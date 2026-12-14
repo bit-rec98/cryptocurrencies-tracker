@@ -2,7 +2,7 @@
 
 A full-stack cryptocurrency market tracker. An Angular web app and an MCP server (for LLM clients such as Claude Desktop) both read market data through a TypeScript/Express API, which caches and validates calls to the [CoinGecko API](https://www.coingecko.com/en/api).
 
-**Status:** in development. It is being prepared as a portfolio project and is not deployed yet.
+**Status:** portfolio project, ready for its first deployment. It is non-commercial, and its API is not a public data service.
 
 ## Features
 
@@ -13,16 +13,17 @@ A full-stack cryptocurrency market tracker. An Angular web app and an MCP server
 - Search by name or symbol, and a list of trending coins.
 - Prices in USD, EUR, GBP, JPY, CAD, AUD, BTC, or ETH.
 - MCP server exposing the same data as five read-only tools.
-- Hourly market snapshots of the top 100 coins in USD, stored in PostgreSQL with exact decimal amounts, and served by the API as the project's own price history ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md), [ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md)). Optional: without a database the rest of the app works as before.
+- Hourly market snapshots of the top 100 coins in USD, stored in PostgreSQL with exact decimal amounts and served by the API. They cover the last 24 hours, the longest that CoinGecko's terms allow ([ADR-001](docs/architecture/decisions/ADR-001-postgresql-for-market-snapshots.md), [ADR-002](docs/architecture/decisions/ADR-002-market-snapshot-implementation.md), [ADR-003](docs/architecture/decisions/ADR-003-coingecko-terms.md)). Optional: without a database the rest of the app works as before.
 
 **Planned** (not yet implemented)
 
 - Showing the stored snapshot history in the web app and the MCP server.
-- Deployment on free-tier hosting ([OQ-001](docs/requirements/open-questions.md)).
+- The first deployment, on Cloudflare Pages, Render, and Neon free tiers ([ADR-004](docs/architecture/decisions/ADR-004-free-tier-hosting.md), [`docs/operations/deployment.md`](docs/operations/deployment.md)).
 
 **Known limitations**
 
-- Data depends on CoinGecko's free tier, which is rate-limited. The backend caches responses for 30 seconds to 5 minutes, depending on the endpoint.
+- Data depends on CoinGecko's free Demo plan (10,000 calls a month). The backend caches responses for 5 to 15 minutes, depending on the endpoint, so prices are not real-time.
+- On free hosting the backend sleeps when idle; the first visit then takes about a minute, and the web app says so.
 - The market list cannot show a total page count, because CoinGecko does not report the number of coins.
 
 ## Technology Stack
@@ -56,7 +57,7 @@ MCP server ───┘          (validation, rate limit, in-memory cache)
 ## Prerequisites
 
 - Node.js 24 (`nvm use` reads `.nvmrc`) and npm 11.
-- A CoinGecko API key is optional; the public endpoints work without one.
+- A free CoinGecko Demo API key. Optional for local use: without one, CoinGecko allows only a few calls a minute.
 - Optional, for snapshots and the backend's integration tests: Docker, to run PostgreSQL 17 from `compose.yaml`.
 
 ## Setup
@@ -78,26 +79,25 @@ All variables are optional. The server validates them at startup and refuses to 
 | `PORT` | `3000` | Port the API listens on |
 | `NODE_ENV` | `development` | `development`, `production`, or `test` |
 | `COINGECKO_API_URL` | `https://api.coingecko.com/api/v3` | CoinGecko base URL |
-| `COINGECKO_API_KEY` | *(empty)* | Optional; sent as `x-cg-api-key` |
+| `COINGECKO_API_KEY` | *(empty)* | CoinGecko Demo-plan key, sent as `x-cg-demo-api-key`. Needed in production |
 | `COINGECKO_TIMEOUT_MS` | `10000` | Timeout for each CoinGecko request |
 | `CORS_ORIGIN` | `http://localhost:4200` | Comma-separated browser origins allowed to call the API (`scheme://host[:port]`, no trailing slash) |
 | `RATE_LIMIT_WINDOW_MS` | `900000` | Rate-limit window (15 minutes) |
 | `RATE_LIMIT_MAX` | `100` | Requests per client IP per window on `/api` |
 | `SEARCH_RATE_LIMIT_MAX` | `30` | Search requests per client IP per window |
-| `TRUST_PROXY` | `0` | Number of reverse proxies in front of the API; set `1` behind a hosting proxy so rate limits see the client IP |
+| `TRUST_PROXY` | `0` | Number of reverse proxies in front of the API; behind a hosting proxy, [measure it](docs/operations/deployment.md#proxy-count) so rate limits see the client IP |
 | `LOG_LEVEL` | `http` | `error`, `warn`, `info`, `http` (adds one line per request), `debug`, or `silent` |
 | `LOG_FORMAT` | `json` | `json` (structured, for hosting) or `pretty` (local development) |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` | Grace period for in-flight requests on `SIGTERM` |
 | `DATABASE_URL` | *(empty)* | PostgreSQL connection string for the API's runtime role. Empty disables snapshots |
 | `DATABASE_MIGRATION_URL` | *(empty)* | Schema-owner connection string, used only by `npm run migrate` (falls back to `DATABASE_URL`) |
 | `DATABASE_POOL_MAX` | `5` | Maximum database connections (1–20) |
-| `SNAPSHOT_JOB_TOKEN` | *(empty)* | Bearer token for the snapshot job endpoint, at least 32 characters (`openssl rand -base64 48`). Empty: no job endpoint. Requires `DATABASE_URL` |
+| `SNAPSHOT_JOB_TOKEN` | *(empty)* | Bearer token for the snapshot job endpoint, at least 32 characters (`openssl rand -hex 32`). Empty: no job endpoint. Requires `DATABASE_URL` |
 | `SNAPSHOT_COIN_LIMIT` | `100` | Coins captured per hour (1–250) |
-| `SNAPSHOT_RETENTION_DAYS` | `90` | Days of snapshots kept (1–365) |
 
 ### Frontend configuration
 
-The API URL is compiled into the bundle from `frontend/src/environments/`: `environment.development.ts` for `ng serve`, and `environment.prod.ts` for production builds. Set `apiBaseUrl` in `environment.prod.ts` before deploying.
+The API URL is compiled into the bundle from `frontend/src/environments/`: `environment.development.ts` for `ng serve`, and `environment.prod.ts` for production builds. `npm run build` targets a local backend; `npm run build:pages` builds for a deployment, with the backend's address in `API_ORIGIN`, and also writes the security headers.
 
 ### MCP server configuration
 
@@ -118,7 +118,8 @@ With snapshots (optional):
 docker compose up -d                                   # PostgreSQL 17 on 127.0.0.1:5433
 export DATABASE_URL=postgres://crypto:crypto@127.0.0.1:5433/crypto_tracker
 npm run migrate:dev --prefix backend                   # apply the migrations
-SNAPSHOT_JOB_TOKEN=$(openssl rand -base64 48) npm run dev --prefix backend
+export SNAPSHOT_JOB_TOKEN=$(openssl rand -hex 32)
+npm run dev --prefix backend &
 curl -X POST -H "Authorization: Bearer $SNAPSHOT_JOB_TOKEN" localhost:3000/internal/jobs/market-snapshot
 ```
 
@@ -148,7 +149,7 @@ Base path `/api/v1/cryptocurrencies`. Only `GET` is supported. Successful respon
 | GET | `/search` | `q` (required, 2–100 characters) | Up to 25 coins matching a name or symbol |
 | GET | `/:id` | `currency` | Details for one coin |
 | GET | `/:id/chart` | `days` (1, 7, 14, 30, 90, 180, or 365; default 7), `currency` | Price, market-cap, and volume history (`[timestamp_ms, value]` pairs) |
-| GET | `/:id/snapshots` | `days` (1–90, default 7) | Stored hourly snapshots, oldest first (see below) |
+| GET | `/:id/snapshots` | `hours` (1–24, default 24) | Stored hourly snapshots, oldest first (see below) |
 
 - `:id` is a CoinGecko coin id: lowercase letters and digits with single `-`, `_` or `.` separators, at most 100 characters (for example `bitcoin`, `usd-coin`).
 - `currency` is one of `usd`, `eur`, `btc`, `eth`, `gbp`, `jpy`, `cad`, `aud` (case-insensitive); the default is `usd`.
@@ -158,7 +159,7 @@ Base path `/api/v1/cryptocurrencies`. Only `GET` is supported. Successful respon
 - **Snapshots:** amounts are exact decimal strings, and always come with their currency (`USD`):
 
   ```json
-  { "coinId": "bitcoin", "currency": "USD", "from": "2026-12-04T10:30:00.000Z", "to": "2026-12-11T10:30:00.000Z",
+  { "coinId": "bitcoin", "currency": "USD", "from": "2026-12-10T10:30:00.000Z", "to": "2026-12-11T10:30:00.000Z",
     "snapshots": [{ "capturedAt": "2026-12-11T10:00:00.000Z", "price": "64250.123456789",
                     "marketCap": "1270000000000.46", "totalVolume": "31000000000.5", "marketCapRank": 1 }] }
   ```
@@ -229,13 +230,16 @@ Neither check calls CoinGecko, so an upstream outage does not make the host rest
 | `docs/` | Project profile, ADRs, open questions, operations |
 | `.github/` | CI workflow, the hourly snapshot trigger, and the pull-request template |
 | `compose.yaml` | Local PostgreSQL for development and integration tests |
+| `render.yaml` | Render Blueprint for the backend |
 
 ## Documentation
 
 - Project profile: [`docs/project-profile.md`](docs/project-profile.md)
 - Architecture decisions: [`docs/architecture/decisions/`](docs/architecture/decisions/)
 - Open questions: [`docs/requirements/open-questions.md`](docs/requirements/open-questions.md)
-- Database operations: [`docs/operations/database.md`](docs/operations/database.md)
+- Operations: [deployment](docs/operations/deployment.md), [database](docs/operations/database.md)
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Agents: [`AGENTS.md`](AGENTS.md) · Changes: [`CHANGELOG.md`](CHANGELOG.md)
 
-Market data is provided by [CoinGecko](https://www.coingecko.com).
+## License
+
+[MIT](LICENSE) for the code. The market data is not part of it: it is powered by [CoinGecko](https://www.coingecko.com) and subject to [CoinGecko's API terms](https://www.coingecko.com/en/api_terms).

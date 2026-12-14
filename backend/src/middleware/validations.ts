@@ -13,8 +13,7 @@ import {
   SEARCH_MAX_LENGTH,
   SEARCH_MIN_LENGTH,
   SUPPORTED_CURRENCIES,
-  DEFAULT_SNAPSHOT_DAYS,
-  SNAPSHOT_HISTORY_MAX_DAYS,
+  SNAPSHOT_HISTORY_MAX_HOURS,
 } from '../domain/constants';
 
 type Location = 'params' | 'query';
@@ -99,7 +98,7 @@ export const cryptocurrencySchemas = {
   }),
 
   snapshotQuery: Joi.object({
-    days: Joi.number().integer().min(1).max(SNAPSHOT_HISTORY_MAX_DAYS).default(DEFAULT_SNAPSHOT_DAYS),
+    hours: Joi.number().integer().min(1).max(SNAPSHOT_HISTORY_MAX_HOURS).default(SNAPSHOT_HISTORY_MAX_HOURS),
   }),
 
   noQuery: Joi.object({}),
