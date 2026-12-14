@@ -4,7 +4,7 @@
       Track the <span class="hero__accent">Crypto Market</span>
     </h1>
     <p class="hero__subtitle">
-      Real-time prices, charts, and insights for thousands of cryptocurrencies.
+      Live prices, charts, and insights for thousands of cryptocurrencies.
     </p>
     <a routerLink="/market" class="btn btn--primary btn--lg">
       View Full Market →
@@ -18,7 +18,7 @@
     </div>
     <div class="stat-card">
       <span class="stat-card__label">Data Updates</span>
-      <span class="stat-card__value">Real-time</span>
+      <span class="stat-card__value">Every 5 min</span>
     </div>
     <div class="stat-card">
       <span class="stat-card__label">Currencies</span>
@@ -72,6 +72,11 @@
 
   @if (marketLoading()) {
     <app-loading-spinner />
+  } @else if (marketError()) {
+    <div class="error-state">
+      <p>⚠️ {{ marketError() }}</p>
+      <button class="btn btn--primary" (click)="loadTopCoins()">Retry</button>
+    </div>
   } @else {
     <div class="table-wrapper">
       <table class="crypto-table">
@@ -105,10 +110,10 @@
                 <app-price-badge [value]="coin.price_change_percentage_24h" />
               </td>
               <td class="num hide-sm">
-                ${{ coin.market_cap | largeNumber }}
+                {{ coin.market_cap | largeNumber: 2 : currency() }}
               </td>
               <td class="num hide-md">
-                ${{ coin.total_volume | largeNumber }}
+                {{ coin.total_volume | largeNumber: 2 : currency() }}
               </td>
             </tr>
           }

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, effect, inject, OnInit, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CryptocurrencyFacade } from '../../core/facades/cryptocurrency.facade';
@@ -28,9 +28,21 @@ export class HomeComponent implements OnInit {
   readonly trendingLoading = this.facade.trendingLoading;
   readonly topCoins = this.facade.cryptocurrencies;
   readonly marketLoading = this.facade.marketLoading;
+  readonly marketError = this.facade.marketError;
+
+  constructor() {
+    // On start, and again whenever the currency changes: amounts must match their symbol.
+    effect(() => {
+      this.currency();
+      untracked(() => this.loadTopCoins());
+    });
+  }
 
   ngOnInit(): void {
     this.facade.loadTrending();
+  }
+
+  loadTopCoins(): void {
     this.facade.loadMarket(1, 10);
   }
 }

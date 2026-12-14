@@ -21,7 +21,7 @@
   } @else if (error()) {
     <div class="error-state">
       <p>⚠️ {{ error() }}</p>
-      <button class="btn btn--primary" (click)="ngOnInit()">Retry</button>
+      <button class="btn btn--primary" (click)="load()">Retry</button>
     </div>
   } @else {
     <div class="table-wrapper">
@@ -67,10 +67,10 @@
                 <app-price-badge [value]="coin.price_change_percentage_24h" />
               </td>
               <td class="num hide-sm text-muted">
-                ${{ coin.market_cap | largeNumber }}
+                {{ coin.market_cap | largeNumber: 2 : currency() }}
               </td>
               <td class="num hide-md text-muted">
-                ${{ coin.total_volume | largeNumber }}
+                {{ coin.total_volume | largeNumber: 2 : currency() }}
               </td>
               <td class="num hide-lg text-muted">
                 {{ coin.circulating_supply | largeNumber: 0 }}

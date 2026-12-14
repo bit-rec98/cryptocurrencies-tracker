@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +25,7 @@ type SortDir = 'asc' | 'desc';
     templateUrl: './market.component.html',
     styleUrl: './market.component.scss'
 })
-export class MarketComponent implements OnInit {
+export class MarketComponent {
   readonly facade = inject(CryptocurrencyFacade);
 
   readonly currency = this.facade.settings.currency;
@@ -57,8 +57,18 @@ export class MarketComponent implements OnInit {
     });
   });
 
-  ngOnInit(): void {
-    this.facade.loadMarket(1, 50);
+  private page = 1;
+
+  constructor() {
+    // On start, and again whenever the currency changes: amounts must match their symbol.
+    effect(() => {
+      this.currency();
+      untracked(() => this.load());
+    });
+  }
+
+  load(): void {
+    this.facade.loadMarket(this.page, 50);
   }
 
   sort(field: SortField): void {
@@ -76,6 +86,7 @@ export class MarketComponent implements OnInit {
   }
 
   goToPage(page: number): void {
-    this.facade.loadMarket(page, this.pagination().limit);
+    this.page = page;
+    this.load();
   }
 }

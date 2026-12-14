@@ -1,4 +1,7 @@
+/** Replaced at build time: `define` in angular.json, or scripts/build-pages.mjs for a deployment. */
+declare const BUILD_API_BASE_URL: string;
+
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://your-api-domain.com/api/v1',
+  apiBaseUrl: BUILD_API_BASE_URL,
 };

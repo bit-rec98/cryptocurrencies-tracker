@@ -1,9 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Subject, catchError, debounceTime, distinctUntilChanged, switchMap, EMPTY, of } from 'rxjs';
+import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, switchMap, EMPTY, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CryptocurrencyRepository } from '../repositories/cryptocurrency.repository';
 import { SettingsService } from '../services/settings.service';
-import { ChartDays } from '../config/api.config';
+import { ChartDays, Currency } from '../config/api.config';
 import {
   ApiResponse,
   Cryptocurrency,
@@ -27,6 +27,8 @@ export class CryptocurrencyFacade {
   private _lastMarketFetchMs = 0;
   private _lastMarketPage = 0;
   private _lastMarketLimit = 0;
+  private _lastMarketCurrency: Currency | null = null;
+  private marketRequest?: Subscription;
   private readonly MARKET_CACHE_TTL_MS = 60_000; // 1 minute
 
   readonly cryptocurrencies = this._cryptocurrencies.asReadonly();
@@ -45,6 +47,7 @@ export class CryptocurrencyFacade {
   private readonly _selectedCoin = signal<CryptocurrencyDetails | null>(null);
   private readonly _detailLoading = signal(false);
   private readonly _detailError = signal<string | null>(null);
+  private detailRequest?: Subscription;
 
   readonly selectedCoin = this._selectedCoin.asReadonly();
   readonly detailLoading = this._detailLoading.asReadonly();
@@ -54,6 +57,7 @@ export class CryptocurrencyFacade {
   private readonly _priceHistory = signal<PriceHistory | null>(null);
   private readonly _chartLoading = signal(false);
   private readonly _selectedDays = signal<ChartDays>(7);
+  private chartRequest?: Subscription;
 
   readonly priceHistory = this._priceHistory.asReadonly();
   readonly chartLoading = this._chartLoading.asReadonly();
@@ -97,22 +101,28 @@ export class CryptocurrencyFacade {
   }
 
   // ── Actions ────────────────────────────────────────────────────
+  // Each load cancels the previous one of its kind, so a slow response for another page, coin
+  // or currency cannot overwrite the current data.
 
   loadMarket(page = 1, limit = 50): void {
+    this.marketRequest?.unsubscribe();
+    this._marketLoading.set(false);
+    this._marketError.set(null);
+    const currency = this.settings.currency();
     const now = Date.now();
     const isCacheValid =
       this._cryptocurrencies().length > 0 &&
       now - this._lastMarketFetchMs < this.MARKET_CACHE_TTL_MS &&
       this._lastMarketPage === page &&
-      this._lastMarketLimit === limit;
+      this._lastMarketLimit === limit &&
+      this._lastMarketCurrency === currency;
 
     if (isCacheValid) return;
 
     this._marketLoading.set(true);
-    this._marketError.set(null);
 
-    this.repository
-      .getTopCryptocurrencies({ page, limit, currency: this.settings.currency() })
+    this.marketRequest = this.repository
+      .getTopCryptocurrencies({ page, limit, currency })
       .subscribe({
         next: (response) => {
           this._cryptocurrencies.set(response.data);
@@ -120,6 +130,7 @@ export class CryptocurrencyFacade {
           this._lastMarketFetchMs = Date.now();
           this._lastMarketPage = page;
           this._lastMarketLimit = limit;
+          this._lastMarketCurrency = currency;
           this._marketLoading.set(false);
         },
         error: (err) => {
@@ -144,11 +155,12 @@ export class CryptocurrencyFacade {
   }
 
   loadCoinDetails(id: string): void {
+    this.detailRequest?.unsubscribe();
     this._detailLoading.set(true);
     this._detailError.set(null);
     this._selectedCoin.set(null);
 
-    this.repository.getCryptocurrencyById(id, this.settings.currency()).subscribe({
+    this.detailRequest = this.repository.getCryptocurrencyById(id, this.settings.currency()).subscribe({
       next: (response) => {
         this._selectedCoin.set(response.data);
         this._detailLoading.set(false);
@@ -161,10 +173,13 @@ export class CryptocurrencyFacade {
   }
 
   loadCoinChart(id: string, days: ChartDays = 7): void {
+    this.chartRequest?.unsubscribe();
+    // Amounts in the previous currency must not stay on screen if this request fails.
+    this._priceHistory.set(null);
     this._chartLoading.set(true);
     this._selectedDays.set(days);
 
-    this.repository.getCryptocurrencyChart(id, days, this.settings.currency()).subscribe({
+    this.chartRequest = this.repository.getCryptocurrencyChart(id, days, this.settings.currency()).subscribe({
       next: (response) => {
         this._priceHistory.set(response.data);
         this._chartLoading.set(false);
@@ -186,6 +201,8 @@ export class CryptocurrencyFacade {
   }
 
   clearCoinDetail(): void {
+    this.detailRequest?.unsubscribe();
+    this.chartRequest?.unsubscribe();
     this._selectedCoin.set(null);
     this._priceHistory.set(null);
   }

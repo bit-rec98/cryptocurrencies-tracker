@@ -98,15 +98,15 @@
         <dl class="stats-list">
           <div class="stats-row">
             <dt>Market Cap</dt>
-            <dd>${{ coin()!.market_cap | largeNumber }}</dd>
+            <dd>{{ coin()!.market_cap | largeNumber: 2 : currency() }}</dd>
           </div>
           <div class="stats-row">
             <dt>Fully Diluted Val.</dt>
-            <dd>{{ coin()!.fully_diluted_valuation ? ('$' + (coin()!.fully_diluted_valuation | largeNumber)) : '—' }}</dd>
+            <dd>{{ coin()!.fully_diluted_valuation | largeNumber: 2 : currency() }}</dd>
           </div>
           <div class="stats-row">
             <dt>24h Volume</dt>
-            <dd>${{ coin()!.total_volume | largeNumber }}</dd>
+            <dd>{{ coin()!.total_volume | largeNumber: 2 : currency() }}</dd>
           </div>
           <div class="stats-row">
             <dt>Vol / Market Cap</dt>

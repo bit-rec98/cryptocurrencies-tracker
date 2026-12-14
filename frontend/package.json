@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:pages": "node scripts/build-pages.mjs",
     "watch": "ng build --watch --configuration development",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "test": "ng test --watch=false",
@@ -12,6 +13,7 @@
     "lint": "ng lint"
   },
   "private": true,
+  "license": "MIT",
   "dependencies": {
     "@angular/animations": "^22.3.3",
     "@angular/common": "^22.3.3",
