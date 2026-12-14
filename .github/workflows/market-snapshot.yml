@@ -1,4 +1,4 @@
-# Triggers the backend's market-snapshot job once an hour (ADR-002).
+# Triggers the backend's market-snapshot job once an hour.
 # Off until the repository variable SNAPSHOT_ENABLED is "true". Also needs:
 #   - variable SNAPSHOT_API_URL: the backend's base URL, for example https://crypto-tracker-api.onrender.com
 #   - secret SNAPSHOT_JOB_TOKEN: the same value as the backend's SNAPSHOT_JOB_TOKEN

@@ -19,9 +19,7 @@
 - [ ] PR title follows Conventional Commits and the PR is single-purpose.
 - [ ] CI is green. No checks were disabled or weakened.
 - [ ] Tests added or updated (including a regression test for bug fixes).
-- [ ] Documentation updated in this PR (README, API contract, configuration, diagrams).
-- [ ] `CHANGELOG.md` updated for user-visible changes.
-- [ ] ADR added or updated if a significant decision was made.
+- [ ] README still accurate.
 - [ ] No secrets, debug code, temporary files, or unrelated changes in the diff.
 - [ ] Authorization, validation, and tenant isolation considered for new or changed endpoints.
 - [ ] Security review items completed if this touches authentication, authorization, data access, secrets, dependencies, or infrastructure.

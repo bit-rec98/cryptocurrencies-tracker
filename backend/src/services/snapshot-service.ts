@@ -6,7 +6,7 @@ import { Cryptocurrency } from '../models/cryptocurrency';
 import { CaptureResult, SnapshotHistory, SnapshotInput } from '../models/snapshot';
 import { logger } from '../utils/logger';
 
-/** Snapshots are quoted in US dollars only, for now (ADR-002). ISO 4217 code. */
+/** Snapshots are quoted in US dollars only, for now. ISO 4217 code. */
 export const SNAPSHOT_CURRENCY = 'USD';
 
 const HOUR_MS = 3_600_000;

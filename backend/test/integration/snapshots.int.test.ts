@@ -172,7 +172,7 @@ describe('market snapshots (PostgreSQL)', () => {
     ]);
   });
 
-  describe('24-hour storage limit (ADR-003)', () => {
+  describe('24-hour storage limit', () => {
     const captureAt = async (at: string, respond: () => unknown = () => [coin()]) => {
       now = new Date(at);
       buildApp();
