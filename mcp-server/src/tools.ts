@@ -8,7 +8,7 @@ import {
   SearchCryptosShape,
 } from './types/mcp.types.js';
 
-/** Every tool only reads market data; none changes state (AGENTS.md §4). */
+/** Every tool only reads market data; none changes state. */
 const READ_ONLY: ToolAnnotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: true };
 
 const asJson = (result: unknown): CallToolResult => ({

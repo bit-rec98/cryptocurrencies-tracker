@@ -1,4 +1,4 @@
-# Minimum checks from the engineering standards (development-process.md §9).
+# Checks that every pull request must pass.
 # Third-party actions are pinned to a commit SHA; the comment shows the release tag.
 
 name: ci

@@ -18,7 +18,7 @@ export const SEARCH_MAX_RESULTS = 25;
 
 /**
  * CoinGecko's API terms (clause 6.1) require stored data to be refreshed at least every 24 hours.
- * A constant, not a setting: keeping data longer needs CoinGecko's written permission (ADR-003).
+ * A constant, not a setting: keeping data longer needs CoinGecko's written permission.
  */
 export const SNAPSHOT_HISTORY_MAX_HOURS = 24;
 /** The purge runs about once an hour, so it removes slots one hour early to stay within the limit. */

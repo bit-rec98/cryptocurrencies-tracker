@@ -1,4 +1,4 @@
--- Creates the API's least-privilege role (docs/operations/database.md). Run it once, with psql,
+-- Creates the API's least-privilege role. Run it once, with psql,
 -- as the database owner, AFTER the first `npm run migrate`:
 --
 --   export CRYPTO_APP_PASSWORD=$(openssl rand -hex 32)

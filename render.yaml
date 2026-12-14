@@ -1,4 +1,4 @@
-# Render Blueprint for the backend API (docs/operations/deployment.md, ADR-004).
+# Render Blueprint for the backend API.
 # Values marked `sync: false` are typed into Render's dashboard and never stored here.
 services:
   - type: web
@@ -21,7 +21,7 @@ services:
         value: production
       - key: LOG_LEVEL
         value: http
-      # Proxies in front of the API. Measure it after the first deploy (deployment.md).
+      # Proxies in front of the API. Measure it after the first deploy.
       - key: TRUST_PROXY
         value: 1
       # The Cloudflare Pages address, for example https://crypto-tracker.pages.dev

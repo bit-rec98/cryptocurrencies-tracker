@@ -3,7 +3,7 @@ import { SnapshotController } from '../controllers/snapshot-controller';
 import { requireBearerToken } from '../middleware/bearer-auth';
 import { cryptocurrencySchemas as schemas, validate } from '../middleware/validations';
 
-/** POST /internal/jobs/market-snapshot: called by the scheduler (ADR-002). No body is read. */
+/** POST /internal/jobs/market-snapshot: called by the scheduler. No body is read. */
 export const createSnapshotJobRoutes = (controller: SnapshotController, jobToken: string, limiter: RequestHandler) => {
   const router = express.Router();
   router.post(
