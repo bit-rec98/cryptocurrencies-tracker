@@ -1,0 +1,36 @@
+# Render Blueprint for the backend API.
+# Values marked `sync: false` are typed into Render's dashboard and never stored here.
+services:
+  - type: web
+    name: crypto-tracker-api
+    runtime: node
+    plan: free
+    # Cannot be changed later. Keep it in the same area as the Neon database (AWS us-east-1).
+    region: virginia
+    branch: main
+    # Changes outside this folder do not trigger a deploy.
+    rootDir: backend
+    # NODE_ENV=production would make npm skip TypeScript, which the build needs.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health/ready
+    # Deploys only a commit of `main` whose GitHub checks passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: http
+      # Proxies in front of the API. Measure it after the first deploy.
+      - key: TRUST_PROXY
+        value: 1
+      # The Cloudflare Pages address, for example https://crypto-tracker.pages.dev
+      - key: CORS_ORIGIN
+        sync: false
+      - key: COINGECKO_API_KEY
+        sync: false
+      # The crypto_app role, through Neon's pooled address, with sslmode=verify-full
+      - key: DATABASE_URL
+        sync: false
+      - key: SNAPSHOT_JOB_TOKEN
+        sync: false
